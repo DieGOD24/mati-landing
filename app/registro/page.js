@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import FormRegistro from '../../components/FormRegistro';
 import { usuarioActual } from '../../lib/sesion';
+import { rutaInterna } from '../../lib/tienda';
 
 export const metadata = { title: 'Crea tu cuenta · Mati' };
 
-export default async function Registro() {
-  if (await usuarioActual()) redirect('/plantas');
+export default async function Registro({ searchParams }) {
+  const siguiente = rutaInterna((await searchParams)?.siguiente);
+  if (await usuarioActual()) redirect(siguiente || '/plantas');
 
   return (
     <main className="auth">
@@ -19,7 +21,7 @@ export default async function Registro() {
         <h1>Crea tu cuenta</h1>
       </div>
       <p className="auth-sub">La usamos para guardar el historial de tus plantas y avisarte cuando necesiten algo.</p>
-      <FormRegistro />
+      <FormRegistro siguiente={siguiente} />
     </main>
   );
 }

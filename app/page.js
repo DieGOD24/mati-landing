@@ -4,6 +4,7 @@ import FaqSection from '../components/FaqSection';
 import Header from '../components/Header';
 import HeroInteractive from '../components/HeroInteractive';
 import { entrarDemo } from './acciones';
+import { formatoCOP, precioActual } from '../lib/tienda';
 import {
   app,
   caras,
@@ -14,8 +15,14 @@ import {
   modelo,
   pasos,
   problemas,
+  productos,
+  redes,
   sensores
 } from '../lib/contenido';
+
+// Precio más bajo de una matera o sensor (sin contar repuestos) y la versión Premium.
+const desde = Math.min(...productos.filter((p) => p.cupoPreventa != null).map(precioActual));
+const premium = productos.find((p) => p.id === 'mati-premium');
 
 export default function Home() {
   return (
@@ -37,9 +44,9 @@ export default function Home() {
             muestra cómo se siente.
           </p>
           <div className="hero-cta">
-            <a className="btn btn-main" href={app.registro}>
-              Crear mi cuenta
-            </a>
+            <Link className="btn btn-main" href="/tienda">
+              Reservar la mía · desde {formatoCOP(desde)}
+            </Link>
             <Link className="btn btn-ghost" href="/ingresar">
               Probar la demo →
             </Link>
@@ -208,6 +215,15 @@ export default function Home() {
             </div>
           ))}
         </div>
+        <div className="model-cta">
+          <p>
+            <b>Preventa abierta:</b> Mati Premium a {formatoCOP(premium.precioPreventa)} en vez de{' '}
+            {formatoCOP(premium.precio)}, con cupos limitados.
+          </p>
+          <Link className="btn btn-main" href="/tienda">
+            Ir a la tienda
+          </Link>
+        </div>
       </section>
 
       <FaqSection />
@@ -267,8 +283,47 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="block" id="encuentranos">
+        <div className="encuentranos">
+          <div className="encuentranos-texto">
+            <span className="eyebrow">Encuéntranos</span>
+            <h2>Síguenos en Instagram</h2>
+            <p>
+              Ahí mostramos cómo avanza el prototipo, las plantas de quienes ya la probaron y las fechas de la
+              preventa. Escanea el código con la cámara de tu celular o entra directo.
+            </p>
+            <a className="btn btn-main" href={redes.instagram.url} target="_blank" rel="noopener noreferrer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+              </svg>
+              {redes.instagram.usuario}
+            </a>
+          </div>
+          <a
+            className="encuentranos-qr"
+            href={redes.instagram.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Código QR del Instagram de Mati, ${redes.instagram.usuario}`}
+          >
+            <img src="/instagram-qr.svg" alt="" width="200" height="200" />
+            <span>{redes.instagram.usuario}</span>
+          </a>
+        </div>
+      </section>
+
       <footer>
         <span>Mati · Proyecto de la clase de Emprendimiento · Universidad Tecnológica de Pereira</span>
+        <a className="footer-red" href={redes.instagram.url} target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+              </svg>
+          Instagram {redes.instagram.usuario}
+        </a>
         <span>2026 · Prototipo para Demo Day</span>
       </footer>
     </>

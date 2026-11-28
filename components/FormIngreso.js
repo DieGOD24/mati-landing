@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { ingresar } from '../app/acciones';
 
-export default function FormIngreso() {
+export default function FormIngreso({ siguiente }) {
   const [estado, accion, enviando] = useActionState(ingresar, { valores: {} });
 
   return (
     <form action={accion} className="auth-form" noValidate>
+      {siguiente && <input type="hidden" name="siguiente" value={siguiente} />}
       {estado.error && (
         <p className="aviso" role="alert">
           {estado.error}
@@ -37,7 +38,7 @@ export default function FormIngreso() {
       </button>
 
       <p className="auth-alt">
-        ¿No tienes cuenta? <Link href="/registro">Créala aquí</Link>
+        ¿No tienes cuenta? <Link href={siguiente ? `/registro?siguiente=${encodeURIComponent(siguiente)}` : '/registro'}>Créala aquí</Link>
       </p>
     </form>
   );

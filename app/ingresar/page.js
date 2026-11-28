@@ -3,12 +3,15 @@ import { redirect } from 'next/navigation';
 import FormIngreso from '../../components/FormIngreso';
 import { CUENTAS_DEMO, DEMO } from '../../lib/contenido';
 import { usuarioActual } from '../../lib/sesion';
+import { rutaInterna } from '../../lib/tienda';
 import { entrarDemo } from '../acciones';
 
 export const metadata = { title: 'Iniciar sesión · Mati' };
 
-export default async function Ingresar() {
-  if (await usuarioActual()) redirect('/plantas');
+
+export default async function Ingresar({ searchParams }) {
+  const siguiente = rutaInterna((await searchParams)?.siguiente);
+  if (await usuarioActual()) redirect(siguiente || '/plantas');
 
   return (
     <main className="auth auth-ancha">
@@ -21,8 +24,10 @@ export default async function Ingresar() {
           </Link>
           <h1>Hola de nuevo</h1>
         </div>
-        <p className="auth-sub">Entra para ver cómo están tus plantas.</p>
-        <FormIngreso />
+        <p className="auth-sub">
+          {siguiente?.startsWith('/tienda') ? 'Entra para terminar tu compra.' : 'Entra para ver cómo están tus plantas.'}
+        </p>
+        <FormIngreso siguiente={siguiente} />
       </div>
 
       <div className="demo-seccion">
@@ -66,6 +71,7 @@ export default async function Ingresar() {
 
               <form action={entrarDemo}>
                 <input type="hidden" name="tipo" value={c.tipo} />
+                {siguiente && <input type="hidden" name="siguiente" value={siguiente} />}
                 <button type="submit" className="btn btn-main btn-block btn-sm">
                   Probar como {c.nombre.split(' ')[0]} →
                 </button>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { registrar } from '../app/acciones';
 
-export default function FormRegistro() {
+export default function FormRegistro({ siguiente }) {
   const [estado, accion, enviando] = useActionState(registrar, { errores: {}, valores: {} });
   const [ver, setVer] = useState(false);
   const e = estado.errores || {};
@@ -12,6 +12,7 @@ export default function FormRegistro() {
 
   return (
     <form action={accion} className="auth-form" noValidate>
+      {siguiente && <input type="hidden" name="siguiente" value={siguiente} />}
       <label className="campo">
         <span>Nombre</span>
         <input name="nombre" autoComplete="name" defaultValue={v.nombre} aria-invalid={!!e.nombre} required />
@@ -61,7 +62,7 @@ export default function FormRegistro() {
       </button>
 
       <p className="auth-alt">
-        ¿Ya tienes cuenta? <Link href="/ingresar">Inicia sesión</Link>
+        ¿Ya tienes cuenta? <Link href={siguiente ? `/ingresar?siguiente=${encodeURIComponent(siguiente)}` : '/ingresar'}>Inicia sesión</Link>
       </p>
     </form>
   );

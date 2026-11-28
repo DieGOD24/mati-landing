@@ -30,7 +30,9 @@ app/
   registro/      crear cuenta
   ingresar/      iniciar sesión
   plantas/       la planta con su matera simulada (requiere sesión)
-  acciones.js    server actions: registrar, ingresar, entrar a la demo, salir
+  tienda/        catálogo con carrito (tienda/) y checkout con pago simulado (tienda/pagar)
+  pedidos/       historial de pedidos y detalle de cada uno (requiere sesión)
+  acciones.js    server actions: registrar, ingresar, demo, salir, pagar y cancelar
   globals.css    estilos de la landing y las cuentas
   demo.css       estilos de la pantalla de la planta
 components/
@@ -41,8 +43,12 @@ lib/
   contenido.js   TEXTOS Y DATOS: cambia aquí, no en los componentes
   matera.js      reglas de la matera: perfil de la planta, cara, alertas y recomendaciones
   simulador.js   matera virtual que reemplaza a la ESP32 mientras no hay hardware
+  tienda.js      precios, totales, cupos, validaciones y pasarela de pago simulada
+  pedidos.js     guarda y consulta los pedidos (servidor)
+  carrito.js     carrito del navegador
 test/
   matera.test.mjs  pruebas de los requerimientos funcionales (npm test)
+  tienda.test.mjs  pruebas de la tienda y el pago simulado
 ```
 
 ## Demo de la interfaz
@@ -92,3 +98,28 @@ montado en `/app/data`. Sin él, las cuentas se borran en cada despliegue.
 
 Los datos de la tabla de comparación salen de la matriz de competencia del proyecto
 (`Matriz-Competencias/Matriz_de_competencia-plantas_completa.xlsx`).
+
+## Tienda (preventa)
+
+La parte transaccional del PMV: en `/tienda` se eligen los productos, en `/tienda/pagar` se pagan
+y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío están en
+`lib/contenido.js` (`productos` y `tienda`).
+
+| Producto | Precio | Preventa |
+|---|---|---|
+| Mati Premium (con sensor de pH) | $180.000 | $159.000 |
+| Mati Estándar (sin pH) | $139.000 | $119.000 |
+| Mati Sensor (para tu matera) | $99.000 | $85.000 |
+| Repuesto sonda de pH | $35.000 | — |
+
+- Para pagar hace falta una cuenta (sirve la demo). El servidor recalcula el total y revisa el cupo.
+- Un pedido pagado se puede cancelar desde su detalle, y el reembolso queda registrado.
+- Los pedidos se guardan en `data/usuarios.json`, junto a las cuentas.
+
+**La pasarela de pagos es simulada: no se cobra dinero.** Solo se guardan los últimos 4 dígitos de la tarjeta.
+
+| Para probar | Datos |
+|---|---|
+| Pago aprobado | Tarjeta `4242 4242 4242 4242`, cualquier fecha futura y CVV de 3 dígitos |
+| Pago rechazado | Tarjeta `4000 0000 0000 0002` |
+| PSE o Nequi | Siempre se aprueban |

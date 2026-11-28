@@ -11,8 +11,12 @@ import {
   iniciarSesion
 } from '../lib/usuarios';
 import { COOKIE, usuarioActual } from '../lib/sesion';
+import { cancelarPedido, crearPedido } from '../lib/pedidos';
+import { rutaInterna, validarEnvio, validarPago } from '../lib/tienda';
 
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+
+const destinoSeguro = (valor) => rutaInterna(String(valor || '')) || '/plantas';
 
 async function abrirSesion(token) {
   (await cookies()).set(COOKIE, token, {
@@ -43,7 +47,7 @@ export async function registrar(_estado, form) {
   if (r.error) return { errores: { correo: r.error }, valores: visibles };
 
   await abrirSesion(r.token);
-  redirect('/plantas');
+  redirect(destinoSeguro(form.get('siguiente')));
 }
 
 export async function ingresar(_estado, form) {
@@ -57,7 +61,7 @@ export async function ingresar(_estado, form) {
   if (r.error) return { error: r.error, valores: { correo } };
 
   await abrirSesion(r.token);
-  redirect('/plantas');
+  redirect(destinoSeguro(form.get('siguiente')));
 }
 
 export async function salir() {
@@ -71,15 +75,17 @@ export async function salir() {
 // Entra con un clic a una de las cuentas demo (por perfil de consumidor o predeterminada).
 export async function entrarDemo(formOtipo) {
   let tipo;
+  let siguiente;
   if (typeof formOtipo === 'string') {
     tipo = formOtipo;
   } else if (formOtipo?.get) {
     tipo = formOtipo.get('tipo');
+    siguiente = formOtipo.get('siguiente');
   }
   const cuenta = (tipo && CUENTAS_DEMO.find((c) => c.tipo === tipo)) || CUENTAS_DEMO[0] || DEMO;
   const r = await iniciarSesion({ correo: cuenta.correo, contrasena: cuenta.contrasena });
   if (r.token) await abrirSesion(r.token);
-  redirect('/plantas');
+  redirect(destinoSeguro(siguiente));
 }
 
 export async function agregarMatera() {
@@ -87,4 +93,57 @@ export async function agregarMatera() {
   if (!usuario) redirect('/ingresar');
   await agregarMateraDemo(usuario.id);
   redirect('/plantas');
+}
+
+// TIENDA
+
+const texto = (form, campo) => String(form.get(campo) || '');
+
+// Paga el carrito con la pasarela simulada y crea el pedido.
+// El carrito llega como JSON; los precios se recalculan en lib/tienda.js.
+export async function pagar(_estado, form) {
+  const usuario = await usuarioActual();
+  if (!usuario) redirect('/ingresar?siguiente=/tienda/pagar');
+
+  let items = [];
+  try {
+    items = JSON.parse(texto(form, 'carrito'));
+  } catch {
+    items = [];
+  }
+
+  const envio = {
+    nombre: texto(form, 'nombre'),
+    telefono: texto(form, 'telefono'),
+    ciudad: texto(form, 'ciudad'),
+    direccion: texto(form, 'direccion'),
+    notas: texto(form, 'notas')
+  };
+  const metodo = texto(form, 'metodo');
+  const pago = {
+    titular: texto(form, 'titular'),
+    numero: texto(form, 'numero'),
+    vencimiento: texto(form, 'vencimiento'),
+    cvv: texto(form, 'cvv'),
+    banco: texto(form, 'banco'),
+    celularNequi: texto(form, 'celularNequi')
+  };
+
+  // Lo que se devuelve para rellenar el formulario si hay errores (sin datos de la tarjeta).
+  const valores = { ...envio, metodo, titular: pago.titular, banco: pago.banco, celularNequi: pago.celularNequi };
+  const errores = { ...validarEnvio(envio), ...validarPago(metodo, pago) };
+  if (Object.keys(errores).length) return { errores, valores };
+
+  const r = await crearPedido(usuario.id, { items, envio, metodo, pago });
+  if (r.error) return { error: r.error, errores: {}, valores };
+
+  redirect(`/pedidos/${r.pedido.id}`);
+}
+
+export async function cancelar(form) {
+  const usuario = await usuarioActual();
+  if (!usuario) redirect('/ingresar?siguiente=/pedidos');
+  const id = texto(form, 'id');
+  await cancelarPedido(usuario.id, id);
+  redirect(`/pedidos/${encodeURIComponent(id)}`);
 }

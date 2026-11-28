@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import MateraDemo from '../../components/MateraDemo';
 import { CUENTAS_DEMO } from '../../lib/contenido';
@@ -51,9 +52,17 @@ export default async function Plantas() {
           <span className="eyebrow">Hola, {primerNombre}</span>
           <h1>Tus plantas</h1>
         </div>
-        <form action={salir}>
-          <button className="btn btn-ghost btn-sm">Cerrar sesión</button>
-        </form>
+        <div className="app-head-acciones">
+          <Link href="/tienda" className="btn btn-ghost btn-sm">
+            Tienda
+          </Link>
+          <Link href="/pedidos" className="btn btn-ghost btn-sm">
+            Mis pedidos
+          </Link>
+          <form action={salir}>
+            <button className="btn btn-ghost btn-sm">Cerrar sesión</button>
+          </form>
+        </div>
       </header>
 
       {matera ? (
