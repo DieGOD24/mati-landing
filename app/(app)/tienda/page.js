@@ -1,8 +1,7 @@
-import Header from '../../components/Header';
-import Tienda from '../../components/Tienda';
-import { productos, tienda } from '../../lib/contenido';
-import { cupos } from '../../lib/pedidos';
-import { formatoCOP } from '../../lib/tienda';
+import Tienda from '../../../components/Tienda';
+import { productos, tienda } from '../../../lib/contenido';
+import { cupos } from '../../../lib/pedidos';
+import { formatoCOP } from '../../../lib/tienda';
 
 export const metadata = { title: 'Tienda · Mati' };
 
@@ -14,7 +13,6 @@ export default async function PaginaTienda() {
 
   return (
     <>
-      <Header />
       <main className="pagina-tienda">
         <div className="head">
           <span className="eyebrow">Preventa · Primeras unidades</span>

@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import Header from '../../../components/Header';
-import VaciarCarrito from '../../../components/VaciarCarrito';
-import { tienda } from '../../../lib/contenido';
-import { pedidoDe } from '../../../lib/pedidos';
-import { usuarioActual } from '../../../lib/sesion';
-import { ESTADOS, PASOS_PEDIDO, cancelable, describirPago, fechaLarga, formatoCOP } from '../../../lib/tienda';
-import { cancelar } from '../../acciones';
+import VaciarCarrito from '../../../../components/VaciarCarrito';
+import { tienda } from '../../../../lib/contenido';
+import { pedidoDe } from '../../../../lib/pedidos';
+import { usuarioActual } from '../../../../lib/sesion';
+import { ESTADOS, PASOS_PEDIDO, cancelable, describirPago, fechaLarga, formatoCOP } from '../../../../lib/tienda';
+import { cancelar } from '../../../acciones';
 
 export const metadata = { title: 'Pedido · Mati' };
 
@@ -22,7 +21,6 @@ export default async function DetallePedido({ params }) {
 
   return (
     <>
-      <Header />
       {pagado && <VaciarCarrito />}
       <main className="pagina-tienda pagina-estrecha">
         <Link href="/pedidos" className="enlace-sutil">

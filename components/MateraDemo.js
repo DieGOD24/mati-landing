@@ -1,9 +1,12 @@
 'use client';
 
 // Pantalla de la planta conectada a la matera virtual. La simulación corre en
-// el navegador y se guarda en localStorage, así que cada visitante de la cuenta
-// demo tiene su propia planta y nadie le cambia la de otro.
+// el navegador para que responda al instante, y cada cambio se guarda en el
+// servidor (app/acciones.js → sincronizarPlanta), con una bitácora de actividad:
+// - las acciones de la persona (regar, ajustes, alertas, panel de pruebas) al instante;
+// - el avance del reloj cada 15 s y al salir de la pantalla.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { sincronizarPlanta } from '../app/acciones';
 import Cara from './Cara';
 import FichaBotanica from './FichaBotanica';
 import {
@@ -35,6 +38,7 @@ import {
   iniciarRiego,
   marcarVistas,
   perfilDe,
+  reevaluar,
   terminarRiego
 } from '../lib/simulador';
 
@@ -55,18 +59,19 @@ function horaTexto(minuto) {
 }
 const cuando = (minuto) => `Día ${diaDe(minuto)} · ${horaTexto(minuto)}`;
 
-function leerGuardada(clave) {
-  try {
-    const crudo = localStorage.getItem(clave);
-    const sim = crudo && JSON.parse(crudo);
-    return sim?.version === 1 ? sim : null;
-  } catch {
-    return null;
-  }
-}
+const GUARDAR_CADA = 15000; // ms, para el avance del reloj
 
-export default function MateraDemo({ usuarioId, matera }) {
-  const clave = `mati-demo:${usuarioId}:${matera.id}`;
+const fechaHora = (iso) =>
+  new Date(iso).toLocaleString('es-CO', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Bogota'
+  });
+
+// inicial: el estado guardado en el servidor (o null si la planta es nueva).
+export default function MateraDemo({ matera, inicial = null, actividadInicial = [], guardadoInicial = null }) {
   const [sim, setSim] = useState(null);
   const [velocidad, setVelocidad] = useState(1);
   const [ahora, setAhora] = useState(0);
@@ -74,6 +79,52 @@ export default function MateraDemo({ usuarioId, matera }) {
   const [sonidoActivo, setSonidoActivo] = useState(true);
   const acumulado = useRef(0);
   const temporizadorAviso = useRef(null);
+  const [actividad, setActividad] = useState(actividadInicial);
+  const [guardado, setGuardado] = useState({ estado: 'ok', fecha: guardadoInicial });
+
+  // Sincronización con el servidor.
+  const simRef = useRef(null);
+  const eventos = useRef([]); // acciones de la persona que faltan por enviar
+  const urgente = useRef(false); // guardar apenas cambie el estado
+  const enVuelo = useRef(false);
+  const cambios = useRef(0); // cuántas veces cambió el estado
+  const guardadoHasta = useRef(0); // hasta qué cambio ya está en el servidor
+  const recienCargada = useRef(false);
+  const guardar = useRef(null);
+
+  guardar.current = async () => {
+    if (!simRef.current) return;
+    if (enVuelo.current) {
+      urgente.current = true;
+      return;
+    }
+    const hasta = cambios.current;
+    if (hasta === guardadoHasta.current && !eventos.current.length) return;
+    const lote = eventos.current;
+    eventos.current = [];
+    enVuelo.current = true;
+    setGuardado((g) => ({ ...g, estado: 'guardando' }));
+    try {
+      const r = await sincronizarPlanta(matera.id, JSON.stringify(simRef.current), lote);
+      if (r?.error) {
+        setGuardado((g) => ({ ...g, estado: 'error', mensaje: r.error }));
+      } else {
+        guardadoHasta.current = hasta;
+        setActividad(r.actividad);
+        setGuardado({ estado: 'ok', fecha: r.guardado });
+      }
+    } catch {
+      // Sin conexión: las acciones se reintentan en el próximo guardado.
+      eventos.current = [...lote, ...eventos.current];
+      setGuardado((g) => ({ ...g, estado: 'error', mensaje: 'Sin conexión. Lo intentamos de nuevo en unos segundos.' }));
+    } finally {
+      enVuelo.current = false;
+      if (urgente.current) {
+        urgente.current = false;
+        guardar.current();
+      }
+    }
+  };
 
   useEffect(() => {
     setSonidoActivo(estaSonidoHabilitado());
@@ -87,18 +138,46 @@ export default function MateraDemo({ usuarioId, matera }) {
   }, []);
   useEffect(() => () => clearTimeout(temporizadorAviso.current), []);
 
-  // Carga la simulación guardada o crea una nueva.
+  // Arranca con el estado del servidor, o con una matera nueva que se guarda de una vez.
+  // Si la planta se editó (nombre, especie, ubicación), el estado toma los datos nuevos.
   useEffect(() => {
-    setSim(leerGuardada(clave) || crearSimulacion(matera));
-  }, [clave, matera]);
+    if (inicial) {
+      recienCargada.current = true;
+      setSim(reevaluar({ ...inicial, matera: { ...inicial.matera, ...matera } }));
+    } else {
+      urgente.current = true;
+      setSim(crearSimulacion(matera));
+    }
+  }, [inicial, matera]);
 
-  // Guarda cada cambio.
+  // Cada cambio del estado: se guarda al instante si fue una acción de la persona.
   useEffect(() => {
     if (!sim) return;
-    try {
-      localStorage.setItem(clave, JSON.stringify(sim));
-    } catch {}
-  }, [clave, sim]);
+    simRef.current = sim;
+    cambios.current += 1;
+    if (recienCargada.current) {
+      recienCargada.current = false;
+      guardadoHasta.current = cambios.current;
+    }
+    if (urgente.current) {
+      urgente.current = false;
+      guardar.current();
+    }
+  }, [sim]);
+
+  // El avance del reloj se guarda cada 15 s y al salir de la pantalla.
+  useEffect(() => {
+    const id = setInterval(() => guardar.current(), GUARDAR_CADA);
+    const alOcultar = () => document.visibilityState === 'hidden' && guardar.current();
+    document.addEventListener('visibilitychange', alOcultar);
+    window.addEventListener('pagehide', alOcultar);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', alOcultar);
+      window.removeEventListener('pagehide', alOcultar);
+      guardar.current();
+    };
+  }, []);
 
   // Reloj: avanza mediciones según la velocidad y apaga la bomba al cumplir el tiempo.
   useEffect(() => {
@@ -120,7 +199,13 @@ export default function MateraDemo({ usuarioId, matera }) {
     return () => clearInterval(id);
   }, [velocidad]);
 
-  const cambiar = useCallback((fn) => setSim((s) => (s ? fn(s) : s)), []);
+  // Toda acción de la persona pasa por aquí: cambia el estado y se guarda al instante.
+  // evento: lo que se anota en la bitácora (los ajustes y alertas los detecta el servidor).
+  const cambiar = useCallback((fn, evento) => {
+    if (evento) eventos.current.push(evento);
+    urgente.current = true;
+    setSim((s) => (s ? fn(s) : s));
+  }, []);
 
   if (!sim) return <p className="cargando">Conectando con la matera…</p>;
 
@@ -134,25 +219,26 @@ export default function MateraDemo({ usuarioId, matera }) {
   const noVistas = activas.filter((a) => !a.vista).length;
 
   const regar = () => {
+    if (!puedeRegar(e, config)) return;
     playSonidoRiego();
-    cambiar((s) => iniciarRiego(s, 'manual', Date.now()));
+    cambiar((s) => iniciarRiego(s, 'manual', Date.now()), { tipo: 'riego' });
   };
   const detener = () => {
     playSonidoClick();
-    cambiar((s) => terminarRiego(s, Date.now()));
+    cambiar((s) => terminarRiego(s, Date.now()), { tipo: 'detener' });
   };
   const escenario = (nombre) => {
     playSonidoAlerta();
-    cambiar((s) => aplicarEscenario(s, nombre));
+    cambiar((s) => aplicarEscenario(s, nombre), { tipo: 'escenario', nombre });
   };
   const ajustar = (cambios) => {
     playSonidoClick();
     cambiar((s) => configurar(s, cambios));
   };
   const reiniciar = () => {
-    if (confirm('¿Reiniciar la planta demo? Se borran el historial y las alertas.')) {
+    if (confirm('¿Reiniciar la simulación? Se borran el historial y las alertas.')) {
       acumulado.current = 0;
-      setSim(crearSimulacion(matera));
+      cambiar(() => crearSimulacion(matera), { tipo: 'reinicio' });
     }
   };
 
@@ -237,6 +323,15 @@ export default function MateraDemo({ usuarioId, matera }) {
             </button>
           ))}
         </div>
+        <span className={`guardado guardado-${guardado.estado}`} role="status" title={guardado.mensaje}>
+          {guardado.estado === 'guardando'
+            ? 'Guardando…'
+            : guardado.estado === 'error'
+              ? '⚠ Sin guardar'
+              : guardado.fecha
+                ? `✓ Guardado en tu cuenta · ${fechaHora(guardado.fecha)}`
+                : '✓ Guardado en tu cuenta'}
+        </span>
         <button
           type="button"
           className={`btn-sound-toggle ${sonidoActivo ? 'activo' : ''}`}
@@ -441,6 +536,28 @@ export default function MateraDemo({ usuarioId, matera }) {
         </section>
       </div>
 
+      {/* Bitácora: cada acción queda guardada en el servidor con su fecha */}
+      <section className="tarjeta actividad">
+        <div className="tarjeta-head">
+          <div>
+            <h2>Actividad</h2>
+            <p>Lo que has hecho con {matera.nombre}, guardado en tu cuenta.</p>
+          </div>
+        </div>
+        {actividad.length ? (
+          <ol className="actividad-lista">
+            {actividad.slice(0, 12).map((a, i) => (
+              <li key={`${a.fecha}-${i}`}>
+                <time dateTime={a.fecha}>{fechaHora(a.fecha)}</time>
+                <span>{a.texto}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="actividad-vacia">Todavía no hay actividad. Riega a {matera.nombre} o cambia un ajuste y quedará anotado aquí.</p>
+        )}
+      </section>
+
       {/* Ficha técnica y guía botánica de la especie */}
       <FichaBotanica especie={matera.especie} />
 
@@ -467,7 +584,7 @@ export default function MateraDemo({ usuarioId, matera }) {
           <button onClick={() => escenario(restantes < 2 ? 'rellenar' : 'vaciarTanque')}>
             {restantes < 2 ? 'Rellenar el tanque' : 'Vaciar el tanque'}
           </button>
-          <button onClick={() => cambiar((s) => avanzar(s, 18, Date.now()))}>Adelantar 3 horas</button>
+          <button onClick={() => cambiar((s) => avanzar(s, 18, Date.now()), { tipo: 'adelantar' })}>Adelantar 3 horas</button>
         </div>
 
         <h3>Requerimientos comprobados en esta sesión</h3>

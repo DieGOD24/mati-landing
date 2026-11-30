@@ -29,9 +29,12 @@ app/
   page.js        la landing completa, armada con los datos de lib/contenido.js
   registro/      crear cuenta
   ingresar/      iniciar sesión
-  plantas/       la planta con su matera simulada (requiere sesión)
-  tienda/        catálogo con carrito (tienda/) y checkout con pago simulado (tienda/pagar)
-  pedidos/       historial de pedidos y detalle de cada uno (requiere sesión)
+  app/           /app: entrada a la app web (abre Mis plantas o el inicio de sesión)
+  (app)/         la app web, con menú lateral (computador) o pestañas (celular)
+    layout.js    el menú de la app; sin sesión muestra el header de la landing
+    plantas/     Mis plantas: lista, agregar (nueva/), detalle con la matera ([id]/) y editar
+    tienda/      catálogo con carrito (tienda/) y checkout con pago simulado (tienda/pagar)
+    pedidos/     historial de pedidos y detalle de cada uno (requiere sesión)
   acciones.js    server actions: registrar, ingresar, demo, salir, pagar y cancelar
   globals.css    estilos de la landing y las cuentas
   demo.css       estilos de la pantalla de la planta
@@ -46,9 +49,15 @@ lib/
   tienda.js      precios, totales, cupos, validaciones y pasarela de pago simulada
   pedidos.js     guarda y consulta los pedidos (servidor)
   carrito.js     carrito del navegador
+  plantas.js     reglas de Mis plantas: especies y validación
+  materas.js     crea, edita y elimina plantas (servidor)
+  estadoPlanta.js validación del estado de la matera y textos de la bitácora
+  estados.js     guarda el estado de cada matera y su bitácora (servidor)
 test/
   matera.test.mjs  pruebas de los requerimientos funcionales (npm test)
   tienda.test.mjs  pruebas de la tienda y el pago simulado
+  plantas.test.mjs pruebas de Mis plantas
+  estadoPlanta.test.mjs pruebas del estado guardado y la bitácora
 ```
 
 ## Demo de la interfaz
@@ -123,3 +132,20 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 | Pago aprobado | Tarjeta `4242 4242 4242 4242`, cualquier fecha futura y CVV de 3 dígitos |
 | Pago rechazado | Tarjeta `4000 0000 0000 0002` |
 | PSE o Nequi | Siempre se aprueban |
+
+## App web
+
+El enlace para entrar directo a la app es **`/app`**. Con sesión abre *Mis plantas*; sin sesión, el inicio
+de sesión con las cuentas demo.
+
+- **Mis plantas:** cada cuenta registra sus plantas (nombre, especie, ubicación y el código de la matera),
+  las edita y las elimina. Se guardan en el servidor, hasta 12 por cuenta.
+- La planta de cada cuenta demo (Lulú, Panchito, Aura, Verde) está protegida: no se puede editar ni borrar,
+  para que la presentación siempre funcione igual. Las cuentas demo sí pueden agregar plantas propias.
+- **Todo lo que pasa en la matera se guarda en el servidor:** riegos, ajustes (riego automático, umbral,
+  agua por riego), alertas vistas, el panel de pruebas y el historial. Las acciones se guardan al instante y
+  el avance del reloj cada 15 s. Cada acción queda en la **bitácora de actividad** de la planta, con su fecha.
+- Una cuenta real ve el mismo estado desde cualquier dispositivo. En las cuentas demo el estado es por
+  sesión, para que dos personas que prueban la misma cuenta a la vez no se cambien la planta.
+- El servidor valida el estado que manda el navegador (forma, rangos y tamaño) y pone los datos de la planta
+  desde su propia base (`lib/estadoPlanta.js`).

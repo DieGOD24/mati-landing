@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import Header from '../../components/Header';
-import { pedidosDe } from '../../lib/pedidos';
-import { usuarioActual } from '../../lib/sesion';
-import { ESTADOS, fechaLarga, formatoCOP } from '../../lib/tienda';
+import { pedidosDe } from '../../../lib/pedidos';
+import { usuarioActual } from '../../../lib/sesion';
+import { ESTADOS, fechaLarga, formatoCOP } from '../../../lib/tienda';
 
 export const metadata = { title: 'Mis pedidos · Mati' };
 
@@ -14,7 +13,6 @@ export default async function MisPedidos() {
 
   return (
     <>
-      <Header />
       <main className="pagina-tienda pagina-estrecha">
         <div className="head">
           <span className="eyebrow">Hola, {usuario.nombre.split(' ')[0]}</span>

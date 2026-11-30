@@ -2,6 +2,7 @@ import { Bricolage_Grotesque, Nunito_Sans, JetBrains_Mono } from 'next/font/goog
 import './globals.css';
 import './demo.css';
 import './tienda.css';
+import './app.css';
 
 const display = Bricolage_Grotesque({
   subsets: ['latin'],

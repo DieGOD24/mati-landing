@@ -5,18 +5,19 @@ import { redirect } from 'next/navigation';
 import { CUENTAS_DEMO, DEMO } from '../lib/contenido';
 import {
   DURACION_SESION,
-  agregarMateraDemo,
   cerrarSesion,
   crearUsuario,
   iniciarSesion
 } from '../lib/usuarios';
-import { COOKIE, usuarioActual } from '../lib/sesion';
+import { COOKIE, tokenActual, usuarioActual } from '../lib/sesion';
 import { cancelarPedido, crearPedido } from '../lib/pedidos';
 import { rutaInterna, validarEnvio, validarPago } from '../lib/tienda';
+import { actualizarPlanta, crearPlanta, eliminarPlanta } from '../lib/materas';
+import { guardarEstado } from '../lib/estados';
 
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
 
-const destinoSeguro = (valor) => rutaInterna(String(valor || '')) || '/plantas';
+const destinoSeguro = (valor, otro = '/plantas') => rutaInterna(String(valor || '')) || otro;
 
 async function abrirSesion(token) {
   (await cookies()).set(COOKIE, token, {
@@ -85,13 +86,45 @@ export async function entrarDemo(formOtipo) {
   const cuenta = (tipo && CUENTAS_DEMO.find((c) => c.tipo === tipo)) || CUENTAS_DEMO[0] || DEMO;
   const r = await iniciarSesion({ correo: cuenta.correo, contrasena: cuenta.contrasena });
   if (r.token) await abrirSesion(r.token);
-  redirect(destinoSeguro(siguiente));
+  // Sin destino, va directo a la planta de ese perfil, que es la que se muestra en la presentación.
+  redirect(destinoSeguro(siguiente, cuenta.matera ? `/plantas/${cuenta.matera.id}` : '/plantas'));
 }
 
-export async function agregarMatera() {
+// MIS PLANTAS
+
+// Crea una planta, o la edita si el formulario trae su id.
+export async function guardarPlanta(_estado, form) {
   const usuario = await usuarioActual();
-  if (!usuario) redirect('/ingresar');
-  await agregarMateraDemo(usuario.id);
+  if (!usuario) redirect('/ingresar?siguiente=/plantas');
+
+  const id = String(form.get('id') || '');
+  const valores = {
+    nombre: String(form.get('nombre') || ''),
+    especie: String(form.get('especie') || ''),
+    ubicacion: String(form.get('ubicacion') || ''),
+    codigo: String(form.get('codigo') || '')
+  };
+  const r = id ? await actualizarPlanta(usuario.id, id, valores) : await crearPlanta(usuario.id, valores);
+  if (r.errores) return { errores: r.errores, valores };
+  if (r.error) return { error: r.error, errores: {}, valores };
+
+  redirect(`/plantas/${r.planta.id}`);
+}
+
+// La pantalla de la matera llama a esta acción con cada cambio: el estado
+// completo de la simulación y las acciones que hizo la persona.
+// Devuelve { actividad, guardado } o { error }.
+export async function sincronizarPlanta(plantaId, texto, eventos = []) {
+  const token = await tokenActual();
+  const usuario = await usuarioActual();
+  if (!usuario) return { error: 'Tu sesión terminó. Vuelve a entrar para guardar los cambios.' };
+  return guardarEstado(usuario, token, String(plantaId), texto, Array.isArray(eventos) ? eventos : []);
+}
+
+export async function borrarPlanta(form) {
+  const usuario = await usuarioActual();
+  if (!usuario) redirect('/ingresar?siguiente=/plantas');
+  await eliminarPlanta(usuario.id, String(form.get('id') || ''));
   redirect('/plantas');
 }
 

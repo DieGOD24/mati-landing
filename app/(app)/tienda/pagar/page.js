@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import Checkout from '../../../components/Checkout';
-import Header from '../../../components/Header';
-import { usuarioActual } from '../../../lib/sesion';
-import { entrarDemo } from '../../acciones';
+import Checkout from '../../../../components/Checkout';
+import { usuarioActual } from '../../../../lib/sesion';
+import { entrarDemo } from '../../../acciones';
 
 export const metadata = { title: 'Pagar · Mati' };
 
@@ -13,7 +12,6 @@ export default async function Pagar() {
 
   return (
     <>
-      <Header />
       <main className="pagina-tienda">
         <div className="head">
           <span className="eyebrow">Checkout</span>
