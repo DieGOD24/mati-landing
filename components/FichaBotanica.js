@@ -44,7 +44,7 @@ const FICHAS = {
     origen: 'Sur y sureste de Asia y Australia',
     frecuenciaRiego: 'Riego regular moderado. Evitar dejar agua estancada en el plato.',
     luzConsejo: 'Mucha luz indirecta y posición estable. Si se cambia de sitio con frecuencia, tira hojas por estrés.',
-    sueloConsejo: 'Tierra fértil con buen drenaje y pH cercano a neutro (6.0–6.8).',
+    sueloConsejo: 'Tierra fértil con buen drenaje y pH cercano a neutro (6.0–7.0).',
     secretoMati: 'En oficinas y locales, el aire acondicionado reseca el ambiente. Mati monitorea los lux diarios para certificar que el local le da la luz necesaria.'
   },
   lengua: {
