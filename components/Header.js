@@ -35,7 +35,7 @@ export default async function Header() {
             </>
           ) : (
             <>
-              <Link href="/ingresar" className="btn btn-ghost btn-sm btn-header-ingreso">
+              <Link href="/ingresar" className="btn btn-ghost btn-sm btn-header-ingreso btn-header-entrar">
                 Ingresar
               </Link>
               <form action={entrarDemo} className="header-demo-form">

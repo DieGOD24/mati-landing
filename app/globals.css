@@ -246,6 +246,10 @@ footer{max-width:1080px;margin:0 auto;padding-block:40px 64px;border-top:1px sol
 @media (max-width:860px){
   .site-nav{display:none}
   .btn-header-ingreso{display:none}
+  /* En celular, sin sesión: "Ingresar" reemplaza a "Probar Demo" (las cuentas demo están en /ingresar). */
+  .btn-header-entrar{display:inline-flex;background:var(--leaf);color:#fff;border-color:var(--leaf)}
+  .btn-header-entrar:hover{background:var(--leaf-deep);color:#fff;border-color:var(--leaf-deep)}
+  .header-demo-form{display:none}
   .hero{grid-template-columns:1fr;gap:28px;padding-block:32px 36px}
   .hero-art{order:2;max-width:280px;margin:0 auto}
   .hero-text{order:1}
