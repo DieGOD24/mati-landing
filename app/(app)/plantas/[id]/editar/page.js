@@ -14,7 +14,7 @@ export default async function EditarPlanta({ params }) {
   if (!planta) notFound();
   if (esProtegida(planta)) redirect(`/plantas/${id}`);
 
-  const { nombre, especie, ubicacion, codigo } = planta;
+  const { nombre, especie, ubicacion, codigo, especiePersonal, riegoCada } = planta;
 
   return (
     <main className="pagina-app pagina-form">
@@ -26,7 +26,7 @@ export default async function EditarPlanta({ params }) {
         </Link>
         <h1>Editar a {nombre}</h1>
       </div>
-      <FormPlanta planta={{ id, nombre, especie, ubicacion, codigo }} />
+      <FormPlanta planta={{ id, nombre, especie, ubicacion, codigo, especiePersonal, riegoCada }} />
     </main>
   );
 }

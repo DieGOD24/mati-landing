@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { CUENTAS_DEMO, DEMO } from '../lib/contenido';
@@ -12,7 +13,15 @@ import {
 import { COOKIE, tokenActual, usuarioActual } from '../lib/sesion';
 import { cancelarPedido, crearPedido } from '../lib/pedidos';
 import { rutaInterna, validarEnvio, validarPago } from '../lib/tienda';
-import { actualizarPlanta, crearPlanta, eliminarPlanta } from '../lib/materas';
+import {
+  actualizarPlanta,
+  borrarCuidado,
+  crearPlanta,
+  eliminarPlanta,
+  posponerRecordatorio,
+  registrarCuidado
+} from '../lib/materas';
+import { diaDe } from '../lib/cuidados';
 import { guardarEstado } from '../lib/estados';
 
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
@@ -102,7 +111,10 @@ export async function guardarPlanta(_estado, form) {
     nombre: String(form.get('nombre') || ''),
     especie: String(form.get('especie') || ''),
     ubicacion: String(form.get('ubicacion') || ''),
-    codigo: String(form.get('codigo') || '')
+    codigo: String(form.get('codigo') || ''),
+    especiePersonal: String(form.get('especiePersonal') || ''),
+    riegoCada: String(form.get('riegoCada') || ''),
+    ultimoRiego: id ? '' : String(form.get('ultimoRiego') || '')
   };
   const r = id ? await actualizarPlanta(usuario.id, id, valores) : await crearPlanta(usuario.id, valores);
   if (r.errores) return { errores: r.errores, valores };
@@ -179,4 +191,51 @@ export async function cancelar(form) {
   const id = texto(form, 'id');
   await cancelarPedido(usuario.id, id);
   redirect(`/pedidos/${encodeURIComponent(id)}`);
+}
+
+// CUIDADOS: lo que el usuario le hace a su planta, con la fecha real.
+
+async function usuarioOIngresar(plantaId) {
+  const usuario = await usuarioActual();
+  if (!usuario) redirect(`/ingresar?siguiente=/plantas/${encodeURIComponent(plantaId)}`);
+  return usuario;
+}
+
+// Formulario "Anotar un cuidado". Devuelve { ok } o { errores, valores }.
+export async function anotarCuidado(_estado, form) {
+  const plantaId = texto(form, 'planta');
+  const usuario = await usuarioOIngresar(plantaId);
+  const valores = {
+    tipo: texto(form, 'tipo'),
+    fecha: texto(form, 'fecha'),
+    nota: texto(form, 'nota'),
+    sitio: texto(form, 'sitio')
+  };
+  const r = await registrarCuidado(usuario.id, plantaId, valores);
+  if (r.errores) return { errores: r.errores, valores };
+  if (r.error) return { error: r.error, errores: {}, valores };
+  revalidatePath(`/plantas/${plantaId}`);
+  return { ok: true, anotado: r.cuidado.id, errores: {}, valores: { tipo: valores.tipo } };
+}
+
+// Botón de una alerta ("Ya la regué", "Ya le puse abono"): anota el cuidado de hoy.
+export async function cuidadoDeHoy(form) {
+  const plantaId = texto(form, 'planta');
+  const usuario = await usuarioOIngresar(plantaId);
+  await registrarCuidado(usuario.id, plantaId, { tipo: texto(form, 'tipo'), fecha: diaDe(new Date()), nota: '' });
+  revalidatePath(`/plantas/${plantaId}`);
+}
+
+export async function quitarCuidado(form) {
+  const plantaId = texto(form, 'planta');
+  const usuario = await usuarioOIngresar(plantaId);
+  await borrarCuidado(usuario.id, plantaId, texto(form, 'cuidado'));
+  revalidatePath(`/plantas/${plantaId}`);
+}
+
+export async function posponer(form) {
+  const plantaId = texto(form, 'planta');
+  const usuario = await usuarioOIngresar(plantaId);
+  await posponerRecordatorio(usuario.id, plantaId, texto(form, 'tipo'));
+  revalidatePath(`/plantas/${plantaId}`);
 }

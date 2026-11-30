@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import FormPlanta from '../../../../components/FormPlanta';
+import { DIAS_ATRAS, diaDe, sumarDias } from '../../../../lib/cuidados';
 import { MAX_PLANTAS } from '../../../../lib/plantas';
 import { usuarioActual } from '../../../../lib/sesion';
 
@@ -22,7 +23,7 @@ export default async function NuevaPlanta() {
         <h1>Agregar planta</h1>
       </div>
       <p className="auth-sub">Cuéntanos quién vive en la matera para que sepa cómo cuidarla.</p>
-      <FormPlanta />
+      <FormPlanta hoy={diaDe(new Date())} minimo={sumarDias(diaDe(new Date()), -DIAS_ATRAS)} />
     </main>
   );
 }

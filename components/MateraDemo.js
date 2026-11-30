@@ -312,7 +312,7 @@ export default function MateraDemo({ matera, inicial = null, actividadInicial = 
         )}
       </div>
       <div className="sim-bar">
-        <span className="tag-demo">Matera simulada</span>
+        <span className="tag-demo">Demo · sensores simulados</span>
         <span className="reloj" aria-live="off">
           {cuando(e.minuto)}
         </span>

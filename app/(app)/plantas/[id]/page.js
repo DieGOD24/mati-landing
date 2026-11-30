@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import BarraDemo from '../../../../components/BarraDemo';
 import BotonEliminar from '../../../../components/BotonEliminar';
+import CuidadosPlanta from '../../../../components/CuidadosPlanta';
 import MateraDemo from '../../../../components/MateraDemo';
 import { esProtegida, nombreEspecie } from '../../../../lib/plantas';
 import { claveEstado, leerEstado } from '../../../../lib/estados';
@@ -16,7 +17,8 @@ export default async function DetallePlanta({ params }) {
   const planta = usuario.materas?.find((m) => m.id === id);
   if (!planta) notFound();
   const protegida = esProtegida(planta);
-  const guardado = await leerEstado(claveEstado(usuario, await tokenActual(), id));
+  // Solo las cuentas demo usan la matera simulada; las reales anotan sus cuidados.
+  const guardado = usuario.demo ? await leerEstado(claveEstado(usuario, await tokenActual(), id)) : null;
 
   return (
     <main className="pagina-app app-ancha">
@@ -29,7 +31,15 @@ export default async function DetallePlanta({ params }) {
           </Link>
           <h1>{planta.nombre}</h1>
           <p>
-            {nombreEspecie(planta.especie)} · {planta.ubicacion} · Matera <code>{planta.codigo}</code>
+            {nombreEspecie(planta)} · {planta.ubicacion}
+            {planta.codigo ? (
+              <>
+                {' · Matera '}
+                <code>{planta.codigo}</code>
+              </>
+            ) : (
+              ' · Sin matera conectada'
+            )}
           </p>
         </div>
         {protegida ? (
@@ -44,12 +54,23 @@ export default async function DetallePlanta({ params }) {
         )}
       </header>
 
-      <MateraDemo
-        matera={planta}
-        inicial={guardado?.sim || null}
-        actividadInicial={guardado?.actividad || []}
-        guardadoInicial={guardado?.guardado || null}
-      />
+      {usuario.demo ? (
+        <>
+          <p className="aviso-demo">
+            <b>Vista previa con sensores.</b> En la cuenta demo ves cómo funcionará la app con la matera conectada: los
+            datos de humedad, pH y luz son simulados. En una cuenta real anotas los cuidados de tu planta y la app
+            calcula su estado con las fechas reales.
+          </p>
+          <MateraDemo
+            matera={planta}
+            inicial={guardado?.sim || null}
+            actividadInicial={guardado?.actividad || []}
+            guardadoInicial={guardado?.guardado || null}
+          />
+        </>
+      ) : (
+        <CuidadosPlanta planta={planta} />
+      )}
     </main>
   );
 }

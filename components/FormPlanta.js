@@ -1,16 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { guardarPlanta } from '../app/acciones';
-import { ESPECIES } from '../lib/plantas';
+import { ESPECIES, MAX_RIEGO_CADA } from '../lib/plantas';
 
 // Formulario para agregar una planta o editarla (si llega `planta`).
-export default function FormPlanta({ planta }) {
+export default function FormPlanta({ planta, hoy, minimo }) {
   const [estado, accion, enviando] = useActionState(guardarPlanta, { errores: {}, valores: planta || {} });
   const e = estado.errores || {};
   const v = estado.valores || {};
   const editando = Boolean(planta);
+  const [especie, setEspecie] = useState(v.especie || '');
 
   return (
     <form action={accion} className="auth-form form-planta" noValidate>
@@ -32,7 +33,13 @@ export default function FormPlanta({ planta }) {
         <div className="especies-opciones">
           {ESPECIES.map((esp) => (
             <label key={esp.id} className="especie">
-              <input type="radio" name="especie" value={esp.id} defaultChecked={v.especie === esp.id} />
+              <input
+                type="radio"
+                name="especie"
+                value={esp.id}
+                checked={especie === esp.id}
+                onChange={() => setEspecie(esp.id)}
+              />
               <span>
                 <b>{esp.nombre}</b>
                 <i>{esp.cientifico}</i>
@@ -43,9 +50,39 @@ export default function FormPlanta({ planta }) {
         {e.especie ? (
           <small className="error">{e.especie}</small>
         ) : (
-          <small>La matera usa los rangos de humedad, pH y luz de la especie.</small>
+          <small>Con la especie sabemos cada cuánto regarla y abonarla.</small>
         )}
       </fieldset>
+
+      {especie === 'otra' && (
+        <div className="campos-2 otra-especie">
+          <label className="campo">
+            <span>¿Qué planta es?</span>
+            <input
+              name="especiePersonal"
+              defaultValue={v.especiePersonal}
+              placeholder="Begonia"
+              maxLength={40}
+              aria-invalid={!!e.especiePersonal}
+            />
+            {e.especiePersonal && <small className="error">{e.especiePersonal}</small>}
+          </label>
+          <label className="campo">
+            <span>¿Cada cuántos días la riegas?</span>
+            <input
+              name="riegoCada"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_RIEGO_CADA}
+              defaultValue={v.riegoCada}
+              placeholder="7"
+              aria-invalid={!!e.riegoCada}
+            />
+            {e.riegoCada ? <small className="error">{e.riegoCada}</small> : <small>Con esto calculamos sus recordatorios.</small>}
+          </label>
+        </div>
+      )}
 
       <label className="campo">
         <span>¿Dónde está?</span>
@@ -54,7 +91,7 @@ export default function FormPlanta({ planta }) {
       </label>
 
       <label className="campo">
-        <span>Código de la matera</span>
+        <span>Código de la matera (opcional)</span>
         <input
           name="codigo"
           defaultValue={v.codigo}
@@ -63,8 +100,24 @@ export default function FormPlanta({ planta }) {
           maxLength={8}
           aria-invalid={!!e.codigo}
         />
-        {e.codigo ? <small className="error">{e.codigo}</small> : <small>Viene impreso debajo de la matera.</small>}
+        {e.codigo ? (
+          <small className="error">{e.codigo}</small>
+        ) : (
+          <small>Viene impreso debajo de la matera. Si aún no la tienes, déjalo vacío.</small>
+        )}
       </label>
+
+      {!editando && hoy && (
+        <label className="campo">
+          <span>¿Cuándo la regaste por última vez? (opcional)</span>
+          <input type="date" name="ultimoRiego" defaultValue={v.ultimoRiego} min={minimo} max={hoy} aria-invalid={!!e.ultimoRiego} />
+          {e.ultimoRiego ? (
+            <small className="error">{e.ultimoRiego}</small>
+          ) : (
+            <small>Con esto calculamos cuándo le toca el próximo riego.</small>
+          )}
+        </label>
+      )}
 
       <button className="btn btn-main btn-block" disabled={enviando}>
         {enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Agregar planta'}

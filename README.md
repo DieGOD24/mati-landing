@@ -53,11 +53,13 @@ lib/
   materas.js     crea, edita y elimina plantas (servidor)
   estadoPlanta.js validación del estado de la matera y textos de la bitácora
   estados.js     guarda el estado de cada matera y su bitácora (servidor)
+  cuidados.js    cuidados reales: tipos, fechas, validación y estado de la planta
 test/
   matera.test.mjs  pruebas de los requerimientos funcionales (npm test)
   tienda.test.mjs  pruebas de la tienda y el pago simulado
   plantas.test.mjs pruebas de Mis plantas
   estadoPlanta.test.mjs pruebas del estado guardado y la bitácora
+  cuidados.test.mjs pruebas de los cuidados reales y el estado de la planta
 ```
 
 ## Demo de la interfaz
@@ -138,8 +140,19 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 El enlace para entrar directo a la app es **`/app`**. Con sesión abre *Mis plantas*; sin sesión, el inicio
 de sesión con las cuentas demo.
 
-- **Mis plantas:** cada cuenta registra sus plantas (nombre, especie, ubicación y el código de la matera),
-  las edita y las elimina. Se guardan en el servidor, hasta 12 por cuenta.
+- **Mis plantas:** cada cuenta registra sus plantas (nombre, especie, ubicación y, si ya la tiene, el código
+  de la matera), las edita y las elimina. Se guardan en el servidor, hasta 12 por cuenta.
+- **Cuentas reales: cuidados con datos reales, sin simulación.** La persona anota lo que le hace a su planta
+  (riego, abono, cambio de sitio, trasplante, poda o una nota) con la fecha real. La app calcula el estado con
+  esas fechas y la frecuencia de la especie (`lib/cuidados.js`): la carita, las alertas (le toca riego, tiene
+  sed, exceso de agua, le toca abono) y los próximos cuidados. Las alertas se marcan como hechas o se
+  posponen hasta mañana, y cada cuidado se puede borrar.
+- **Especies:** 12 especies de interior (potus, monstera, suculenta, ficus, lengua de suegra, helecho, orquídea,
+  cactus, anturio, espatifilo, calathea y zamioculca), cada una con sus rangos y su frecuencia de riego y abono en
+  `PERFILES` (`lib/matera.js`) y su ficha en `components/FichaBotanica.js`. Con **Otra especie** el usuario
+  escribe qué planta es y cada cuántos días la riega. Los valores son de referencia general: conviene revisarlos.
+- **Cuentas demo: vista previa con sensores.** Muestran la matera simulada para enseñar cómo funcionará la app
+  con la matera conectada. Lo que sigue de esta lista aplica a esa vista previa.
 - La planta de cada cuenta demo (Lulú, Panchito, Aura, Verde) está protegida: no se puede editar ni borrar,
   para que la presentación siempre funcione igual. Las cuentas demo sí pueden agregar plantas propias.
 - **Todo lo que pasa en la matera se guarda en el servidor:** riegos, ajustes (riego automático, umbral,

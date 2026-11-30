@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import BarraDemo from '../../../components/BarraDemo';
 import Cara from '../../../components/Cara';
 import { MAX_PLANTAS, esProtegida, nombreEspecie } from '../../../lib/plantas';
+import { estadoCuidados } from '../../../lib/cuidados';
 import { claveEstado, leerEstados } from '../../../lib/estados';
 import { tokenActual, usuarioActual } from '../../../lib/sesion';
 
@@ -16,10 +17,13 @@ export default async function MisPlantas() {
 
   const plantas = usuario.materas || [];
   const lleno = plantas.length >= MAX_PLANTAS;
-  // La cara con la que quedó cada planta, según su estado guardado en el servidor.
+  // La cara de cada planta: en cuentas reales sale de los cuidados anotados;
+  // en cuentas demo, del estado guardado de la matera simulada.
   const token = await tokenActual();
-  const estados = await leerEstados(plantas.map((p) => claveEstado(usuario, token, p.id)));
-  const caraDe = (p) => estados[claveEstado(usuario, token, p.id)]?.sim?.cara || 'feliz';
+  const estados = usuario.demo ? await leerEstados(plantas.map((p) => claveEstado(usuario, token, p.id))) : {};
+  const caraDe = (p) =>
+    usuario.demo ? estados[claveEstado(usuario, token, p.id)]?.sim?.cara || 'feliz' : estadoCuidados(p).cara;
+  const resumenDe = (p) => (usuario.demo ? null : estadoCuidados(p).mensaje);
 
   return (
     <main className="pagina-app">
@@ -32,7 +36,7 @@ export default async function MisPlantas() {
           <p>
             {plantas.length
               ? `${plantas.length} ${plantas.length === 1 ? 'planta conectada' : 'plantas conectadas'}. Toca una para ver cómo está.`
-              : 'Conecta tu primera matera y tu planta empezará a contarte cómo se siente.'}
+              : 'Agrega tu primera planta y empieza a llevar el control de sus cuidados.'}
           </p>
         </div>
         {!lleno && (
@@ -60,14 +64,14 @@ export default async function MisPlantas() {
             </svg>
           </div>
           <h2>Todavía no tienes plantas</h2>
-          <p>Necesitas el código que viene debajo de tu matera. ¿Aún no tienes una?</p>
+          <p>No necesitas la matera para empezar: anota sus cuidados y te avisamos cuándo regarla.</p>
           <Link href="/plantas/nueva" className="btn btn-main btn-block">
             Agregar mi primera planta
           </Link>
           <Link href="/tienda" className="enlace-sutil centrado">
             Comprar una Mati en la tienda →
           </Link>
-          <small>Mientras llega el prototipo físico, la matera es simulada.</small>
+          <small>Cuando conectes tu Mati, la humedad, el pH y la luz se medirán solos.</small>
         </section>
       ) : (
         <ul className="plantas-grid">
@@ -82,10 +86,19 @@ export default async function MisPlantas() {
                 </div>
                 <div className="planta-datos">
                   <b>{p.nombre}</b>
-                  <span>{nombreEspecie(p.especie)}</span>
+                  <span>{nombreEspecie(p)}</span>
                   <span className="planta-meta">
-                    {p.ubicacion} · <code>{p.codigo}</code>
+                    {p.ubicacion}
+                    {p.codigo ? (
+                      <>
+                        {' · '}
+                        <code>{p.codigo}</code>
+                      </>
+                    ) : (
+                      ' · Sin matera'
+                    )}
                   </span>
+                  {resumenDe(p) && <span className="planta-resumen">{resumenDe(p)}</span>}
                   {esProtegida(p) && <span className="planta-etiqueta">Planta de la demo</span>}
                 </div>
               </Link>
