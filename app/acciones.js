@@ -11,7 +11,9 @@ import {
   iniciarSesion
 } from '../lib/usuarios';
 import { COOKIE, tokenActual, usuarioActual } from '../lib/sesion';
-import { cancelarPedido, crearPedido } from '../lib/pedidos';
+import { cambiarEstado, crearPedido } from '../lib/pedidos';
+import { esAdmin } from '../lib/roles';
+import { avisosSinLeer } from '../lib/avisos';
 import { rutaInterna, validarEnvio, validarPago } from '../lib/tienda';
 import {
   actualizarPlanta,
@@ -185,12 +187,35 @@ export async function pagar(_estado, form) {
   redirect(`/pedidos/${r.pedido.id}`);
 }
 
-export async function cancelar(form) {
+// El cliente confirma que recibió su pedido o lo cancela (lib/flujoPedido.js).
+export async function moverMiPedido(form) {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/pedidos');
   const id = texto(form, 'id');
-  await cancelarPedido(usuario.id, id);
+  await cambiarEstado(id, texto(form, 'accion'), 'cliente', { usuarioId: usuario.id });
+  revalidatePath('/pedidos');
   redirect(`/pedidos/${encodeURIComponent(id)}`);
+}
+
+// OPERACIÓN: el equipo de Mati mueve los pedidos (solo cuentas administradoras).
+// Devuelve { errores } si falta algo, o recarga el pedido.
+export async function moverPedido(_estado, form) {
+  const usuario = await usuarioActual();
+  if (!esAdmin(usuario)) redirect('/plantas');
+  const id = texto(form, 'id');
+  const accion = texto(form, 'accion');
+  const datos = { transportadora: texto(form, 'transportadora'), guia: texto(form, 'guia'), nota: texto(form, 'nota') };
+  const r = await cambiarEstado(id, accion, 'equipo', { nombre: usuario.nombre }, datos);
+  if (r.errores) return { accion, errores: r.errores, valores: datos };
+  revalidatePath('/admin');
+  redirect(`/admin/pedidos/${encodeURIComponent(id)}`);
+}
+
+// AVISOS: el menú pregunta cuántos hay sin leer al cambiar de página y cada
+// cierto tiempo, porque el diseño de la app no se vuelve a pedir al navegar.
+export async function contarAvisos() {
+  const usuario = await usuarioActual();
+  return usuario ? avisosSinLeer(usuario.id) : 0;
 }
 
 // CUIDADOS: lo que el usuario le hace a su planta, con la fecha real.

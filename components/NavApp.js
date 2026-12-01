@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { contarAvisos } from '../app/acciones';
 import { EVENTO_CARRITO, leerCarrito, unidades } from '../lib/carrito';
+
+const CADA = 30000; // revisa avisos nuevos cada 30 s mientras la pestaña está visible
 
 const ICONOS = {
   plantas: (
@@ -22,14 +25,29 @@ const ICONOS = {
       <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
       <path d="m3 8 9 5 9-5M12 13v8" />
     </>
+  ),
+  avisos: (
+    <>
+      <path d="M6 9a6 6 0 1 1 12 0c0 5 2 7 2 7H4s2-2 2-7" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  operacion: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9h18M8 14h3M8 17h6" />
+    </>
   )
 };
 
 const SECCIONES = [
   { href: '/plantas', nombre: 'Mis plantas', icono: 'plantas' },
   { href: '/tienda', nombre: 'Tienda', icono: 'tienda' },
-  { href: '/pedidos', nombre: 'Mis pedidos', icono: 'pedidos' }
+  { href: '/pedidos', nombre: 'Mis pedidos', icono: 'pedidos' },
+  { href: '/avisos', nombre: 'Avisos', icono: 'avisos' }
 ];
+
+const OPERACION = { href: '/admin', nombre: 'Operación', icono: 'operacion' };
 
 function Icono({ id }) {
   return (
@@ -40,9 +58,30 @@ function Icono({ id }) {
 }
 
 // Menú de la app. variante: "lateral" (computador) o "pestanas" (celular).
-export default function NavApp({ variante }) {
+// sinLeer: avisos nuevos. admin: muestra "Operación" (el panel del equipo).
+export default function NavApp({ variante, sinLeer = 0, admin = false }) {
   const ruta = usePathname();
   const [enCarrito, setEnCarrito] = useState(0);
+  const [avisos, setAvisos] = useState(sinLeer);
+
+  // Avisos sin leer: al cambiar de página, al volver a la pestaña y cada 30 s.
+  useEffect(() => {
+    let vivo = true;
+    const revisar = () => {
+      if (document.visibilityState !== 'visible') return;
+      contarAvisos()
+        .then((n) => vivo && setAvisos(n))
+        .catch(() => {});
+    };
+    revisar();
+    const reloj = setInterval(revisar, CADA);
+    document.addEventListener('visibilitychange', revisar);
+    return () => {
+      vivo = false;
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', revisar);
+    };
+  }, [ruta]);
 
   useEffect(() => {
     const actualizar = () => setEnCarrito(unidades(leerCarrito()));
@@ -57,13 +96,18 @@ export default function NavApp({ variante }) {
 
   return (
     <nav className={`nav-app nav-${variante}`} aria-label="Secciones de la app">
-      {SECCIONES.map((s) => {
+      {(admin ? [...SECCIONES, OPERACION] : SECCIONES).map((s) => {
         const activa = ruta === s.href || ruta.startsWith(s.href + '/');
         return (
           <Link key={s.href} href={s.href} className={activa ? 'activa' : undefined} aria-current={activa ? 'page' : undefined}>
             <span className="nav-icono">
               <Icono id={s.icono} />
               {s.icono === 'tienda' && enCarrito > 0 && <span className="nav-contador">{enCarrito}</span>}
+              {s.icono === 'avisos' && avisos > 0 && (
+                <span className="nav-contador nav-contador-aviso" aria-label={`${avisos} sin leer`}>
+                  {avisos > 9 ? '9+' : avisos}
+                </span>
+              )}
             </span>
             <span>{s.nombre}</span>
           </Link>

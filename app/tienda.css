@@ -86,6 +86,17 @@
 .estado-pagado{background:var(--leaf-soft);color:var(--leaf-deep)}
 .estado-rechazado{background:var(--warn-soft);color:var(--warn)}
 .estado-cancelado{background:var(--sunken);color:var(--soft)}
+.estado-confirmado,.estado-preparacion{background:var(--sun-soft);color:#7A5A06}
+.estado-enviado{background:var(--ph-soft);color:var(--ink)}
+.estado-entregado{background:var(--leaf);color:#fff}
+.confirmacion-guia{margin-top:8px;font-size:.92rem}
+.confirmacion-guia code{font-family:var(--mono)}
+.nota-despacho{font-size:.85rem;color:var(--muted);margin-top:-10px}
+.historial-pedido ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.historial-pedido li{display:flex;gap:12px;align-items:flex-start}
+.historial-pedido li .estado{flex:none;min-width:104px;text-align:center}
+.historial-pedido li div{display:flex;flex-direction:column;gap:2px;font-size:.9rem;min-width:0}
+.historial-pedido small{color:var(--muted);font-size:.78rem}
 
 .confirmacion{display:flex;gap:18px;align-items:flex-start;border-radius:24px;padding:26px;background:var(--leaf-soft)}
 .confirmacion-rechazado{background:var(--warn-soft)}
@@ -97,7 +108,7 @@
 .confirmacion-rechazado .confirmacion-icono{background:var(--warn)}
 .confirmacion-cancelado .confirmacion-icono{background:var(--muted)}
 
-.linea-tiempo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.linea-tiempo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .linea-tiempo li{display:flex;flex-direction:column;gap:4px;padding-top:16px;border-top:3px solid var(--line);position:relative;color:var(--muted)}
 .linea-tiempo li.hecho{border-color:var(--leaf);color:var(--ink)}
 .linea-tiempo .punto{position:absolute;top:-8px;left:0;width:13px;height:13px;border-radius:7px;background:var(--line)}
@@ -106,7 +117,7 @@
 .linea-tiempo small{font-size:.76rem;color:var(--muted)}
 
 .detalle-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.detalle-caja{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.detalle-caja{margin:0;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .detalle-caja h2{font-size:1.1rem}
 .datos{margin:0 0 6px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem}
 .datos dt{color:var(--muted);font-weight:700}
@@ -132,6 +143,7 @@
   .campos-2{grid-template-columns:1fr}
   .metodos{grid-template-columns:1fr}
   .linea-tiempo{grid-template-columns:1fr 1fr;row-gap:22px}
+  .historial-pedido li{flex-direction:column;gap:4px}
   .fila-pedido{flex-direction:column;align-items:flex-start}
   .fila-pedido-der{align-items:flex-start;flex-direction:row;gap:12px}
   .confirmacion{flex-direction:column;padding:22px}

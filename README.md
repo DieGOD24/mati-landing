@@ -124,8 +124,28 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 | Repuesto sonda de pH | $35.000 | — |
 
 - Para pagar hace falta una cuenta (sirve la demo). El servidor recalcula el total y revisa el cupo.
-- Un pedido pagado se puede cancelar desde su detalle, y el reembolso queda registrado.
 - Los pedidos se guardan en `data/usuarios.json`, junto a las cuentas.
+
+### Flujo del pedido y panel de operación
+
+Cada pedido pagado pasa por **Pagado → Confirmado → En preparación → Enviado → Entregado**
+(reglas en `lib/flujoPedido.js`). Cada cambio queda en el historial del pedido con la fecha y quién lo hizo.
+
+- **El equipo** mueve los pedidos desde **`/admin`** (sección *Operación*): ve los pedidos por estado,
+  los datos del cliente, y los confirma, los pasa a preparación, los envía (con transportadora y número
+  de guía), los marca como entregados o los cancela con un motivo (el reembolso queda registrado).
+- **El cliente** ve en `/pedidos` la línea de tiempo con las fechas reales y la guía de envío. Puede
+  cancelar mientras el pedido no esté en preparación y confirmar cuando lo recibe.
+- **Avisos** (`/avisos`): el cliente recibe un aviso dentro de la app con cada cambio de su pedido, y
+  el equipo recibe uno con cada pedido nuevo, cancelación o entrega confirmada.
+
+Las cuentas del equipo se definen con la variable de entorno **`ADMIN_CORREOS`** (correos separados por
+comas). Esas personas se registran normalmente en `/registro` y al entrar ven *Operación*.
+En Coolify se agrega en *Environment Variables*; en local, en un archivo `.env.local`:
+
+```
+ADMIN_CORREOS=equipo@ejemplo.com,otra@ejemplo.com
+```
 
 **La pasarela de pagos es simulada: no se cobra dinero.** Solo se guardan los últimos 4 dígitos de la tarjeta.
 

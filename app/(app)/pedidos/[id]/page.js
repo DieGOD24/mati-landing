@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import VaciarCarrito from '../../../../components/VaciarCarrito';
+import HistorialPedido from '../../../../components/HistorialPedido';
+import LineaTiempo from '../../../../components/LineaTiempo';
 import { tienda } from '../../../../lib/contenido';
+import { ACCIONES, accionesPara, datosDeEnvio } from '../../../../lib/flujoPedido';
 import { pedidoDe } from '../../../../lib/pedidos';
 import { usuarioActual } from '../../../../lib/sesion';
-import { ESTADOS, PASOS_PEDIDO, cancelable, describirPago, fechaLarga, formatoCOP } from '../../../../lib/tienda';
-import { cancelar } from '../../../acciones';
+import { ESTADOS, describirPago, fechaLarga, formatoCOP } from '../../../../lib/tienda';
+import { moverMiPedido } from '../../../acciones';
 
 export const metadata = { title: 'Pedido · Mati' };
 
@@ -18,6 +21,8 @@ export default async function DetallePedido({ params }) {
 
   const estado = ESTADOS[pedido.estado];
   const pagado = pedido.estado === 'pagado';
+  const cerrado = pedido.estado === 'rechazado' || pedido.estado === 'cancelado';
+  const envio = datosDeEnvio(pedido);
 
   return (
     <>
@@ -29,27 +34,34 @@ export default async function DetallePedido({ params }) {
 
         <section className={`confirmacion confirmacion-${pedido.estado}`}>
           <span className="confirmacion-icono" aria-hidden="true">
-            {pagado ? '✓' : pedido.estado === 'rechazado' ? '!' : '↺'}
+            {pedido.estado === 'rechazado' ? '!' : pedido.estado === 'cancelado' ? '↺' : '✓'}
           </span>
           <div>
             <span className="eyebrow">Pedido {pedido.id}</span>
-            <h1>{pagado ? '¡Listo, tu Mati está reservada!' : estado.nombre}</h1>
+            <h1>{pagado ? '¡Listo, recibimos tu pago!' : estado.nombre}</h1>
             <p>{estado.texto}</p>
             {pedido.pago.motivo && <p className="confirmacion-motivo">{pedido.pago.motivo}</p>}
+            {envio && (
+              <p className="confirmacion-guia">
+                Transportadora: <b>{envio.transportadora}</b>
+                {envio.guia && (
+                  <>
+                    {' '}
+                    · Guía <code>{envio.guia}</code>
+                  </>
+                )}
+              </p>
+            )}
           </div>
         </section>
 
-        {pagado && (
-          <ol className="linea-tiempo" aria-label="Estado del envío">
-            {PASOS_PEDIDO.map((paso, i) => (
-              <li key={paso} className={i === 0 ? 'hecho' : undefined}>
-                <span className="punto" />
-                <b>{paso}</b>
-                {i === 0 && <small>{fechaLarga(pedido.creado, true)}</small>}
-                {i === 1 && <small>{tienda.despacho}</small>}
-              </li>
-            ))}
-          </ol>
+        {!cerrado && (
+          <>
+            <LineaTiempo pedido={pedido} />
+            {['pagado', 'confirmado', 'preparacion'].includes(pedido.estado) && (
+              <p className="nota-despacho">{tienda.despacho}</p>
+            )}
+          </>
         )}
 
         <div className="detalle-grid">
@@ -123,18 +135,21 @@ export default async function DetallePedido({ params }) {
           </section>
         </div>
 
+        <HistorialPedido pedido={pedido} />
+
         <div className="detalle-acciones">
           {pedido.estado === 'rechazado' && (
             <Link href="/tienda/pagar" className="btn btn-main">
               Intentar de nuevo
             </Link>
           )}
-          {cancelable(pedido) && (
-            <form action={cancelar}>
+          {accionesPara(pedido, 'cliente').map((accion) => (
+            <form key={accion} action={moverMiPedido}>
               <input type="hidden" name="id" value={pedido.id} />
-              <button className="btn btn-ghost">Cancelar pedido y pedir reembolso</button>
+              <input type="hidden" name="accion" value={accion} />
+              <button className={accion === 'recibir' ? 'btn btn-main' : 'btn btn-ghost'}>{ACCIONES[accion].boton}</button>
             </form>
-          )}
+          ))}
           <Link href="/plantas" className="btn btn-ghost">
             Ir a mis plantas
           </Link>

@@ -67,9 +67,15 @@ describe('precios y totales', () => {
 describe('cupos de preventa', () => {
   const pedido = (estado, cantidad) => ({ estado, lineas: [{ id: 'mati-premium', cantidad }] });
 
-  test('solo descuentan los pedidos pagados', () => {
-    const r = cuposRestantes([pedido('pagado', 3), pedido('rechazado', 5), pedido('cancelado', 2)]);
-    assert.equal(r['mati-premium'], 47);
+  test('descuentan los pedidos pagados y en curso, no los rechazados ni cancelados', () => {
+    const r = cuposRestantes([
+      pedido('pagado', 3),
+      pedido('enviado', 1),
+      pedido('entregado', 1),
+      pedido('rechazado', 5),
+      pedido('cancelado', 2)
+    ]);
+    assert.equal(r['mati-premium'], 45);
     assert.equal(r['sonda-ph'], null, 'el repuesto no tiene cupo');
   });
 

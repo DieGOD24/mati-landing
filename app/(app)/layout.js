@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import Header from '../../components/Header';
 import NavApp from '../../components/NavApp';
+import { avisosSinLeer } from '../../lib/avisos';
+import { esAdmin } from '../../lib/roles';
 import { usuarioActual } from '../../lib/sesion';
 import { salir } from '../acciones';
 
-// Diseño de la app web (Mis plantas, Tienda, Mis pedidos).
+// Diseño de la app web (Mis plantas, Tienda, Mis pedidos, Avisos y, para el equipo, Operación).
 // Con sesión: menú lateral en computador y pestañas abajo en celular.
 // Sin sesión (alguien mirando la tienda): el header de la landing.
 export default async function LayoutApp({ children }) {
@@ -18,6 +20,9 @@ export default async function LayoutApp({ children }) {
       </>
     );
   }
+
+  const sinLeer = await avisosSinLeer(usuario.id);
+  const admin = esAdmin(usuario);
 
   const iniciales = usuario.nombre
     .split(' ')
@@ -35,7 +40,7 @@ export default async function LayoutApp({ children }) {
           <span className="logo-badge">APP</span>
         </Link>
 
-        <NavApp variante="lateral" />
+        <NavApp variante="lateral" sinLeer={sinLeer} admin={admin} />
 
         <div className="shell-usuario">
           <span className="shell-avatar" aria-hidden="true">
@@ -43,7 +48,7 @@ export default async function LayoutApp({ children }) {
           </span>
           <div>
             <b>{usuario.nombre}</b>
-            <span>{usuario.demo ? 'Cuenta demo' : usuario.correo}</span>
+            <span>{usuario.demo ? 'Cuenta demo' : admin ? 'Equipo Mati' : usuario.correo}</span>
           </div>
         </div>
         <Link href="/" className="shell-enlace">
@@ -66,7 +71,7 @@ export default async function LayoutApp({ children }) {
 
       <div className="shell-contenido">{children}</div>
 
-      <NavApp variante="pestanas" />
+      <NavApp variante="pestanas" sinLeer={sinLeer} admin={admin} />
     </div>
   );
 }
