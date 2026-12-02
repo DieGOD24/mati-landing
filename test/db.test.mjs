@@ -15,6 +15,7 @@ const { crearPlanta, actualizarPlanta, eliminarPlanta, registrarCuidado, pospone
 const { guardarEstado, leerEstado, claveEstado } = await import('../lib/estados.js');
 const { crearPedido, cambiarEstado, cupos, pedidoDe, todosLosPedidos } = await import('../lib/pedidos.js');
 const { avisosDe, avisosSinLeer } = await import('../lib/avisos.js');
+const { registrarDispositivo } = await import('../lib/dispositivos.js');
 const { diaDe } = await import('../lib/cuidados.js'); // día en hora de Colombia
 
 const cuenta = async (nombre) => {
@@ -80,6 +81,9 @@ describe('plantas y cuidados', () => {
     assert.equal(p.cuidados.length, 1);
     assert.ok(p.pospuestos.abono);
 
+    // Solo se conecta una matera física que el equipo registró.
+    assert.ok((await actualizarPlanta(usuario.id, r.planta.id, { nombre: 'Bego', especie: 'potus', ubicacion: 'Cocina', codigo: 'mt 1234' })).errores.codigo);
+    await registrarDispositivo({ codigo: 'MT-1234' });
     await actualizarPlanta(usuario.id, r.planta.id, { nombre: 'Bego', especie: 'potus', ubicacion: 'Cocina', codigo: 'mt 1234' });
     p = uno('SELECT * FROM plantas WHERE id = ?', r.planta.id);
     assert.equal(p.especie_personal, null, 'al dejar de ser "otra" se borran sus datos');
@@ -113,8 +117,10 @@ describe('pedidos (transacciones)', () => {
   test('una compra guarda pedido, líneas, pago, historial y avisos juntos', async () => {
     const { usuario } = await cuenta('Compradora');
     const antes = (await cupos())['mati-premium'];
-    const { pedido } = await crearPedido(usuario.id, { items: [{ id: 'mati-premium', cantidad: 2 }], envio, metodo: 'tarjeta', pago: tarjeta() });
+    const comprador = { tipoDocumento: 'NIT', documento: '890.900.608', correo: 'Compras@Empresa.co' };
+    const { pedido } = await crearPedido(usuario.id, { items: [{ id: 'mati-premium', cantidad: 2 }], comprador, envio, metodo: 'tarjeta', pago: tarjeta() });
     assert.equal(pedido.estado, 'pagado');
+    assert.deepEqual(pedido.comprador, { tipoDocumento: 'NIT', documento: '890900608-9', correo: 'compras@empresa.co' });
     assert.equal(pedido.lineas[0].cantidad, 2);
     assert.equal(pedido.pago.ultimos4, '4242');
     assert.equal(pedido.datosEnvio.telefono, '3001234567');

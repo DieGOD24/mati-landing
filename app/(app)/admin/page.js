@@ -7,7 +7,7 @@ import { usuarioActual } from '../../../lib/sesion';
 import { productos } from '../../../lib/contenido';
 import { fechaLarga, formatoCOP } from '../../../lib/tienda';
 
-export const metadata = { title: 'Operación · Mati' };
+export const metadata = { title: 'Pedidos · Operación · Mati' };
 
 // Lo que el equipo tiene que hacer con un pedido en cada estado.
 const PENDIENTE = {
@@ -38,8 +38,8 @@ export default async function Operacion({ searchParams }) {
     <main className="pagina-app">
       <div className="app-encabezado">
         <div>
-          <span className="eyebrow">Equipo Mati</span>
-          <h1>Operación</h1>
+          <span className="eyebrow">Operación · Equipo Mati</span>
+          <h1>Pedidos</h1>
           <p>Los pedidos que entran por la tienda y el paso en el que va cada uno.</p>
         </div>
       </div>

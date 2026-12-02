@@ -7,7 +7,7 @@ import { ESTADOS, accionesPara } from '../../../../../lib/flujoPedido';
 import { pedidoParaEquipo } from '../../../../../lib/pedidos';
 import { esAdmin } from '../../../../../lib/roles';
 import { usuarioActual } from '../../../../../lib/sesion';
-import { describirPago, fechaLarga, formatoCOP } from '../../../../../lib/tienda';
+import { TIPOS_DOCUMENTO, describirPago, fechaLarga, formatoCOP } from '../../../../../lib/tienda';
 
 export const metadata = { title: 'Pedido · Operación · Mati' };
 
@@ -37,6 +37,9 @@ export default async function PedidoEquipo({ params }) {
             <span className={`estado estado-${pedido.estado}`}>{ESTADOS[pedido.estado]?.nombre}</span>
           </p>
         </div>
+        <Link href={`/comprobante/${pedido.id}`} className="btn btn-ghost">
+          Ver comprobante
+        </Link>
       </div>
 
       {!cerrado && <LineaTiempo pedido={pedido} />}
@@ -62,6 +65,16 @@ export default async function PedidoEquipo({ params }) {
             <dd>
               {pedido.cliente.nombre} · {pedido.cliente.correo}
             </dd>
+            {pedido.comprador && (
+              <>
+                <dt>Documento</dt>
+                <dd>
+                  {TIPOS_DOCUMENTO[pedido.comprador.tipoDocumento]?.replace(' (empresa)', '')} {pedido.comprador.documento}
+                </dd>
+                <dt>Comprobante a</dt>
+                <dd>{pedido.comprador.correo}</dd>
+              </>
+            )}
             <dt>Recibe</dt>
             <dd>{pedido.datosEnvio.nombre}</dd>
             <dt>Celular</dt>

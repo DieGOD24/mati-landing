@@ -125,6 +125,11 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 | Repuesto sonda de pH | $35.000 | — |
 
 - Para pagar hace falta una cuenta (sirve la demo). El servidor recalcula el total y revisa el cupo.
+- Al pagar se piden los **datos del comprador**: tipo de documento (CC, CE, NIT o pasaporte), número y
+  correo. El NIT se valida con el dígito de verificación de la DIAN (`lib/tienda.js`).
+- Cada pedido tiene su **comprobante** en `/comprobante/<pedido>`, listo para imprimir o guardar en PDF
+  desde el navegador. Lo ven el cliente dueño del pedido y el equipo. Aclara que el pago fue simulado y que
+  no es una factura electrónica.
 - Cada compra es una transacción de la base de datos: el pedido, sus líneas, el pago, el cupo y los
   avisos se guardan juntos, o no se guarda nada.
 
@@ -133,7 +138,7 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 Cada pedido pagado pasa por **Pagado → Confirmado → En preparación → Enviado → Entregado**
 (reglas en `lib/flujoPedido.js`). Cada cambio queda en el historial del pedido con la fecha y quién lo hizo.
 
-- **El equipo** mueve los pedidos desde **`/admin`** (sección *Operación*): ve los pedidos por estado,
+- **El equipo** mueve los pedidos desde **`/admin`** (sección *Pedidos* de su menú): ve los pedidos por estado,
   los datos del cliente, y los confirma, los pasa a preparación, los envía (con transportadora y número
   de guía), los marca como entregados o los cancela con un motivo (el reembolso queda registrado).
 - **El cliente** ve en `/pedidos` la línea de tiempo con las fechas reales y la guía de envío. Puede
@@ -142,7 +147,9 @@ Cada pedido pagado pasa por **Pagado → Confirmado → En preparación → Envi
   el equipo recibe uno con cada pedido nuevo, cancelación o entrega confirmada.
 
 Las cuentas del equipo se definen con la variable de entorno **`ADMIN_CORREOS`** (correos separados por
-comas). Esas personas se registran normalmente en `/registro` y al entrar ven *Operación*.
+comas). Esas personas se registran normalmente en `/registro`. Al entrar ven **solo el menú del equipo**
+(*Pedidos*, *Materas* y *Avisos*): no tienen plantas ni compran, y si abren una página de cliente la app las
+lleva a `/admin`.
 En Coolify se agrega en *Environment Variables*; en local, en un archivo `.env.local`:
 
 ```
@@ -162,13 +169,16 @@ ADMIN_CORREOS=equipo@ejemplo.com,otra@ejemplo.com
 El enlace para entrar directo a la app es **`/app`**. Con sesión abre *Mis plantas*; sin sesión, el inicio
 de sesión con las cuentas demo.
 
-- **Mis plantas:** cada cuenta registra sus plantas (nombre, especie, ubicación y, si ya la tiene, el código
-  de la matera), las edita y las elimina. Se guardan en el servidor, hasta 12 por cuenta.
-- **Cuentas reales: cuidados con datos reales, sin simulación.** La persona anota lo que le hace a su planta
-  (riego, abono, cambio de sitio, trasplante, poda o una nota) con la fecha real. La app calcula el estado con
-  esas fechas y la frecuencia de la especie (`lib/cuidados.js`): la carita, las alertas (le toca riego, tiene
-  sed, exceso de agua, le toca abono) y los próximos cuidados. Las alertas se marcan como hechas o se
-  posponen hasta mañana, y cada cuidado se puede borrar.
+- **Mis plantas:** cada planta vive en una matera Mati. Se registra con nombre, especie, ubicación y el código
+  de su matera (opcional mientras llega la matera). Se guardan en el servidor, hasta 12 por cuenta.
+- **La pantalla de la planta siempre muestra la matera** (cara, humedad, pH, luz, riego, alertas e historial):
+  - **Datos reales** cuando su matera (ESP32) ya envió lecturas. Ver *Matera física* abajo.
+  - **Datos simulados** mientras la planta no tenga código o su matera no se haya conectado. Es la misma
+    simulación de la demo, con panel de pruebas, guardada en la cuenta; sus alertas también llegan a *Avisos*.
+    Cuando llega la primera lectura real, la pantalla cambia sola a los datos reales.
+- **Bitácora de cuidados**, debajo de la matera: la persona anota lo que la matera no mide (abono, cambio de
+  sitio, trasplante, poda o una nota) con la fecha real, y la app le recuerda el próximo abono según la especie
+  (`lib/cuidados.js`). Los riegos hechos desde la app también quedan ahí.
 - **Especies:** 12 especies de interior (potus, monstera, suculenta, ficus, lengua de suegra, helecho, orquídea,
   cactus, anturio, espatifilo, calathea y zamioculca), cada una con sus rangos y su frecuencia de riego y abono en
   `PERFILES` (`lib/matera.js`) y su ficha en `components/FichaBotanica.js`. Con **Otra especie** el usuario
@@ -185,6 +195,35 @@ de sesión con las cuentas demo.
 - El servidor valida el estado que manda el navegador (forma, rangos y tamaño) y pone los datos de la planta
   desde su propia base (`lib/estadoPlanta.js`).
 
+### Matera física (ESP32)
+
+1. El equipo registra la matera en **Operación → Materas** (`/admin/materas`). La app le da un **código**
+   (MT-0001) y una **clave**; la clave se muestra una sola vez y se guarda cifrada.
+2. El código y la clave se cargan en el firmware: `firmware/mati_esp32/mati_esp32.ino` (WiFi, pines y
+   calibración de los sensores están al inicio del archivo).
+3. La persona escribe el código al agregar o editar su planta. Una matera solo puede estar conectada a
+   una planta (los códigos de ejemplo de las cuentas demo no cuentan).
+4. Cada 30 s la ESP32 envía sus lecturas a **`POST /matera/lecturas`** (`app/matera/lecturas/route.js`):
+
+   ```
+   { "codigo": "MT-0001", "clave": "…", "humedad": 45.2, "ph": 6.3, "luz": 1800, "bomba": false, "firmware": "0.1.0" }
+   → { "ok": true, "regar": 0, "cada": 30, "problemas": [] }
+   ```
+
+   El servidor valida los datos, guarda la lectura, compara con los rangos de la especie (`lib/lecturas.js`)
+   y, si empieza un problema (sed, exceso de agua, pH o poca luz de día), le deja un aviso a la persona.
+   Responde 401 si el código o la clave no coinciden y 429 si la matera envía más de una lectura cada 10 s.
+5. La pantalla de la planta muestra la última lectura, la cara, la humedad de las últimas 24 h y los riegos,
+   y se actualiza sola cada 10 s. **Regar ahora** deja una orden que la matera recibe en la respuesta de su
+   siguiente lectura (`"regar": 5`) y el riego queda en los cuidados. Si la matera reporta que no tiene bomba,
+   el botón dice **Ya la regué** y solo anota el riego.
+
+Para probar sin la ESP32 se puede enviar una lectura a mano:
+
+```
+curl -X POST http://localhost:3000/matera/lecturas -H "Content-Type: application/json"   -d '{"codigo":"MT-0001","clave":"LA-CLAVE","humedad":25,"ph":6.2,"luz":2000,"bomba":true}'
+```
+
 ## Base de datos
 
 La app usa **SQLite** con el módulo `node:sqlite` que trae Node (la imagen de Docker usa Node 24), sin librerías extra ni un servidor
@@ -197,7 +236,10 @@ tablas, llaves foráneas y reglas, está en `lib/esquema.js`; la conexión y las
 | `sesiones` | Sesiones abiertas (30 días) | usuarios |
 | `plantas` | Plantas de cada cuenta | usuarios |
 | `cuidados` | Riegos, abonos y demás cuidados anotados | plantas |
-| `estados_matera` | Estado de la matera simulada de las cuentas demo | plantas, sesiones |
+| `estados_matera` | Datos simulados de la matera (en la demo, uno por sesión) | plantas, sesiones |
+| `dispositivos` | Materas físicas: código, clave cifrada, bomba, última conexión | plantas (por código) |
+| `lecturas` | Lecturas de humedad, pH y luz de cada matera (última semana) | dispositivos |
+| `ordenes_riego` | Riegos pedidos desde la app y cuándo los recibió la matera | dispositivos, usuarios |
 | `pedidos` | Compras: totales, estado y datos de envío | usuarios |
 | `lineas_pedido` | Productos de cada pedido | pedidos |
 | `pagos` | Pago de cada pedido (referencia, método, resultado) | pedidos (1 a 1) |

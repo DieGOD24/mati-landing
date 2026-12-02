@@ -59,6 +59,8 @@
 .planta-meta code{font-family:var(--mono)}
 .planta-etiqueta{align-self:flex-start;margin-top:4px;font-family:var(--mono);font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--sun-soft);color:#7A5A06}
 .planta-nueva{justify-content:center;flex-direction:column;gap:8px;border-style:dashed;border-width:2px;color:var(--leaf-deep);min-height:130px}
+.planta-lleno{display:flex;align-items:center;border:2px dashed var(--line);border-radius:22px;padding:18px;min-height:130px;color:var(--muted)}
+.planta-lleno p{margin:0;font-size:.9rem}
 .planta-mas{width:44px;height:44px;border-radius:22px;background:var(--leaf-soft);display:grid;place-items:center;font-size:1.6rem;font-weight:700;line-height:1}
 
 /* formulario de planta */
@@ -66,8 +68,8 @@
 .form-planta .especies legend{padding:0;margin-bottom:6px;font-size:.8rem;font-weight:700;color:var(--soft)}
 .especies-opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .otra-especie{background:var(--ground);border-radius:16px;padding:14px}
-.especie{cursor:pointer}
-.especie input{position:absolute;opacity:0;pointer-events:none}
+.especie{cursor:pointer;position:relative}
+.especie input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
 .especie span{height:100%;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);transition:border-color .15s,background .15s}
 .especie b{font-size:.92rem}
 .especie i{font-size:.78rem;color:var(--muted)}
@@ -202,3 +204,34 @@
   .proximos li{grid-template-columns:24px 1fr;}
   .proximos li span:last-child{grid-column:2}
 }
+
+/* Matera física (ESP32) y Operación → Materas */
+.tag-conexion{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface);color:var(--soft)}
+.tag-conexion i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.tag-conexion.en-linea{background:var(--ink);color:var(--mint)}
+.tag-conexion.en-linea i{background:var(--mint);box-shadow:0 0 0 3px rgba(191,242,211,.25)}
+.matera-fisica .historial h3{margin:18px 0 8px;font-size:.95rem}
+.riegos-lista{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column}
+.riegos-lista li{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--sunken);font-size:.86rem}
+.riegos-lista li:first-child{border-top:0}
+.riegos-lista time{color:var(--muted)}
+.matera-espera{max-width:60ch}
+.form-matera{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.form-matera .campos-2{width:100%}
+.clave-nueva{display:flex;flex-direction:column;gap:6px;background:var(--leaf-soft);border-radius:14px;padding:12px 14px;max-width:100%}
+.clave-nueva span{font-size:.85rem;color:var(--leaf-deep)}
+.clave-nueva code{font-family:var(--mono);font-size:.8rem;background:var(--surface);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;user-select:all}
+.nueva-clave{display:flex;flex-direction:column;gap:6px;min-width:0}
+.admin-tabla .clave-nueva{min-width:260px}
+.bloque-codigo{font-family:var(--mono);font-size:.8rem;background:var(--ink);color:var(--mint);border-radius:14px;padding:14px 16px;overflow-x:auto;white-space:pre;margin:10px 0}
+@media (max-width:540px){
+  .riegos-lista li{grid-template-columns:1fr;gap:2px}
+}
+.nota-info{display:block;margin-top:8px;font-size:.82rem;color:var(--soft)}
+
+/* Bitácora de cuidados, debajo de la matera */
+.bitacora{max-width:none;width:100%;margin:8px 0 0;display:flex;flex-direction:column;gap:16px}
+.bitacora-head h2{font-size:1.35rem}
+.bitacora-head p{margin:4px 0 0;color:var(--soft);font-size:.92rem}
+.bitacora .tarjeta h3{margin:0}
+.bitacora .tarjeta-sub{margin:-8px 0 0}

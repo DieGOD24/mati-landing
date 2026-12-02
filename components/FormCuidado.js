@@ -6,9 +6,10 @@ import { TIPOS } from '../lib/cuidados';
 
 // "Anotar un cuidado": qué le hiciste, cuándo y una nota opcional.
 // hoy y minimo llegan del servidor ("AAAA-MM-DD"), para no depender del reloj del celular.
-export default function FormCuidado({ plantaId, hoy, minimo }) {
-  const [estado, accion, enviando] = useActionState(anotarCuidado, { errores: {}, valores: { tipo: 'riego' } });
-  const [tipo, setTipo] = useState(estado.valores?.tipo || 'riego');
+// tipos: qué cuidados se pueden anotar (por defecto, todos).
+export default function FormCuidado({ plantaId, hoy, minimo, tipos = Object.keys(TIPOS) }) {
+  const [estado, accion, enviando] = useActionState(anotarCuidado, { errores: {}, valores: { tipo: tipos[0] } });
+  const [tipo, setTipo] = useState(estado.valores?.tipo || tipos[0]);
   const [listo, setListo] = useState(false);
   const form = useRef(null);
   const e = estado.errores || {};
@@ -29,7 +30,7 @@ export default function FormCuidado({ plantaId, hoy, minimo }) {
       <input type="hidden" name="tipo" value={tipo} />
 
       <div className="tipos-cuidado" role="radiogroup" aria-label="Qué le hiciste">
-        {Object.entries(TIPOS).map(([id, t]) => (
+        {tipos.map((id) => [id, TIPOS[id]]).map(([id, t]) => (
           <button
             key={id}
             type="button"
@@ -66,7 +67,7 @@ export default function FormCuidado({ plantaId, hoy, minimo }) {
           name="nota"
           defaultValue={v.nota}
           maxLength={200}
-          placeholder={tipo === 'nota' ? 'Le salió una hoja nueva' : 'La tierra estaba muy seca'}
+          placeholder={tipo === 'nota' ? 'Le salió una hoja nueva' : 'Con abono líquido para plantas verdes'}
           aria-invalid={!!e.nota}
         />
         {e.nota && <small className="error">{e.nota}</small>}

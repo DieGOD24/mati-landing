@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import FormPlanta from '../../../../../components/FormPlanta';
 import { esProtegida } from '../../../../../lib/plantas';
+import { esAdmin } from '../../../../../lib/roles';
 import { usuarioActual } from '../../../../../lib/sesion';
 
 export const metadata = { title: 'Editar planta · Mati' };
@@ -10,6 +11,8 @@ export default async function EditarPlanta({ params }) {
   const { id } = await params;
   const usuario = await usuarioActual();
   if (!usuario) redirect(`/ingresar?siguiente=/plantas/${encodeURIComponent(id)}/editar`);
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(usuario)) redirect('/admin');
   const planta = usuario.materas?.find((m) => m.id === id);
   if (!planta) notFound();
   if (esProtegida(planta)) redirect(`/plantas/${id}`);

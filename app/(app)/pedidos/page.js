@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { pedidosDe } from '../../../lib/pedidos';
+import { esAdmin } from '../../../lib/roles';
 import { usuarioActual } from '../../../lib/sesion';
 import { ESTADOS, fechaLarga, formatoCOP } from '../../../lib/tienda';
 
@@ -9,6 +10,8 @@ export const metadata = { title: 'Mis pedidos · Mati' };
 export default async function MisPedidos() {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/pedidos');
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(usuario)) redirect('/admin');
   const pedidos = await pedidosDe(usuario.id);
 
   return (

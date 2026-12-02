@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { pagar } from '../app/acciones';
 import { leerCarrito } from '../lib/carrito';
 import { tienda } from '../lib/contenido';
-import { METODOS_PAGO, calcularTotales, formatoCOP } from '../lib/tienda';
+import { METODOS_PAGO, TIPOS_DOCUMENTO, calcularTotales, formatoCOP } from '../lib/tienda';
 import { Resumen } from './Tienda';
 
 // Agrupa los dígitos de la tarjeta de 4 en 4 mientras se escriben.
@@ -30,12 +30,31 @@ function Campo({ nombre, etiqueta, error, ayuda, children, ...props }) {
   );
 }
 
-export default function Checkout({ nombreUsuario }) {
+const AYUDA_DOCUMENTO = {
+  CC: { placeholder: '1088123456', ayuda: 'Solo números, sin puntos.' },
+  CE: { placeholder: 'E123456', ayuda: 'Como aparece en tu documento.' },
+  NIT: { placeholder: '900123456-8', ayuda: 'Para facturar a una empresa. El dígito de verificación es opcional.' },
+  PA: { placeholder: 'AB123456', ayuda: 'Como aparece en tu pasaporte.' }
+};
+
+export default function Checkout({ nombreUsuario, correoUsuario = '' }) {
   const [estado, accion, enviando] = useActionState(pagar, { errores: {}, valores: {} });
   const [carrito, setCarrito] = useState(null);
   const [metodo, setMetodo] = useState(estado.valores?.metodo || 'tarjeta');
   const [numero, setNumero] = useState('');
   const [vencimiento, setVencimiento] = useState('');
+  const [tipoDoc, setTipoDoc] = useState(estado.valores?.tipoDocumento || 'CC');
+  const formulario = useRef(null);
+  // Tras un intento con errores, React reinicia el formulario. Los campos de texto
+  // vuelven a su defaultValue, pero un <select> vuelve a su primera opción; por eso
+  // se les aplica otra vez lo que había elegido la persona (tipo de documento, banco).
+  useEffect(() => {
+    const valores = estado.valores || {};
+    if (valores.tipoDocumento) setTipoDoc(valores.tipoDocumento);
+    for (const sel of formulario.current?.querySelectorAll('select[name]') || []) {
+      if (valores[sel.name]) sel.value = valores[sel.name];
+    }
+  }, [estado]);
   const e = estado.errores || {};
   const v = estado.valores || {};
 
@@ -57,7 +76,7 @@ export default function Checkout({ nombreUsuario }) {
   }
 
   return (
-    <form action={accion} className="checkout" noValidate>
+    <form ref={formulario} action={accion} className="checkout" noValidate>
       <input type="hidden" name="carrito" value={JSON.stringify(carrito)} />
       <input type="hidden" name="metodo" value={metodo} />
 
@@ -70,7 +89,49 @@ export default function Checkout({ nombreUsuario }) {
 
         <fieldset className="checkout-bloque">
           <legend>
-            <span className="n">1</span> Datos de envío
+            <span className="n">1</span> Datos del comprador
+          </legend>
+          <div className="campos-doc">
+            <Campo etiqueta="Tipo de documento" error={e.tipoDocumento}>
+              <select
+                name="tipoDocumento"
+                defaultValue={v.tipoDocumento || 'CC'}
+                onChange={(ev) => setTipoDoc(ev.target.value)}
+                aria-invalid={!!e.tipoDocumento}
+              >
+                {Object.entries(TIPOS_DOCUMENTO).map(([id, nombre]) => (
+                  <option key={id} value={id}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo
+              nombre="documento"
+              etiqueta="Número de documento"
+              inputMode={tipoDoc === 'CC' || tipoDoc === 'NIT' ? 'numeric' : 'text'}
+              autoComplete="off"
+              placeholder={AYUDA_DOCUMENTO[tipoDoc]?.placeholder}
+              defaultValue={v.documento}
+              maxLength={14}
+              error={e.documento}
+              ayuda={AYUDA_DOCUMENTO[tipoDoc]?.ayuda}
+            />
+          </div>
+          <Campo
+            nombre="correo"
+            etiqueta="Correo para el comprobante"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            defaultValue={v.correo ?? correoUsuario}
+            error={e.correo}
+          />
+        </fieldset>
+
+        <fieldset className="checkout-bloque">
+          <legend>
+            <span className="n">2</span> Datos de envío
           </legend>
           <Campo nombre="nombre" etiqueta="Quién recibe" autoComplete="name" defaultValue={v.nombre ?? nombreUsuario} error={e.nombre} />
           <div className="campos-2">
@@ -83,7 +144,7 @@ export default function Checkout({ nombreUsuario }) {
 
         <fieldset className="checkout-bloque">
           <legend>
-            <span className="n">2</span> Pago
+            <span className="n">3</span> Pago
           </legend>
           <div className="metodos" role="radiogroup" aria-label="Método de pago">
             {Object.entries(METODOS_PAGO).map(([id, nombre]) => (

@@ -14,7 +14,7 @@ import { COOKIE, tokenActual, usuarioActual } from '../lib/sesion';
 import { cambiarEstado, crearPedido } from '../lib/pedidos';
 import { esAdmin } from '../lib/roles';
 import { avisosSinLeer } from '../lib/avisos';
-import { rutaInterna, validarEnvio, validarPago } from '../lib/tienda';
+import { rutaInterna, validarComprador, validarEnvio, validarPago } from '../lib/tienda';
 import {
   actualizarPlanta,
   borrarCuidado,
@@ -25,6 +25,7 @@ import {
 } from '../lib/materas';
 import { diaDe } from '../lib/cuidados';
 import { guardarEstado } from '../lib/estados';
+import { cambiarClave, panelMatera, registrarDispositivo, regarMatera } from '../lib/dispositivos';
 
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
 
@@ -107,6 +108,7 @@ export async function entrarDemo(formOtipo) {
 export async function guardarPlanta(_estado, form) {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/plantas');
+  if (esAdmin(usuario)) redirect('/admin');
 
   const id = String(form.get('id') || '');
   const valores = {
@@ -151,6 +153,7 @@ const texto = (form, campo) => String(form.get(campo) || '');
 export async function pagar(_estado, form) {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/tienda/pagar');
+  if (esAdmin(usuario)) return { error: 'Las cuentas del equipo no hacen compras. Usa una cuenta de cliente.', errores: {}, valores: {} };
 
   let items = [];
   try {
@@ -159,6 +162,11 @@ export async function pagar(_estado, form) {
     items = [];
   }
 
+  const comprador = {
+    tipoDocumento: texto(form, 'tipoDocumento'),
+    documento: texto(form, 'documento'),
+    correo: texto(form, 'correo')
+  };
   const envio = {
     nombre: texto(form, 'nombre'),
     telefono: texto(form, 'telefono'),
@@ -177,11 +185,11 @@ export async function pagar(_estado, form) {
   };
 
   // Lo que se devuelve para rellenar el formulario si hay errores (sin datos de la tarjeta).
-  const valores = { ...envio, metodo, titular: pago.titular, banco: pago.banco, celularNequi: pago.celularNequi };
-  const errores = { ...validarEnvio(envio), ...validarPago(metodo, pago) };
+  const valores = { ...comprador, ...envio, metodo, titular: pago.titular, banco: pago.banco, celularNequi: pago.celularNequi };
+  const errores = { ...validarComprador(comprador), ...validarEnvio(envio), ...validarPago(metodo, pago) };
   if (Object.keys(errores).length) return { errores, valores };
 
-  const r = await crearPedido(usuario.id, { items, envio, metodo, pago });
+  const r = await crearPedido(usuario.id, { items, comprador, envio, metodo, pago });
   if (r.error) return { error: r.error, errores: {}, valores };
 
   redirect(`/pedidos/${r.pedido.id}`);
@@ -209,6 +217,39 @@ export async function moverPedido(_estado, form) {
   if (r.errores) return { accion, errores: r.errores, valores: datos };
   revalidatePath('/admin');
   redirect(`/admin/pedidos/${encodeURIComponent(id)}`);
+}
+
+// MATERAS FÍSICAS
+
+// La pantalla de la planta pregunta cada pocos segundos por las lecturas nuevas.
+export async function leerPanelMatera(plantaId) {
+  const usuario = await usuarioActual();
+  if (!usuario) return { error: 'Tu sesión terminó. Vuelve a entrar.' };
+  return (await panelMatera(usuario.id, String(plantaId))) || { error: 'No encontramos esa planta.' };
+}
+
+// "Regar ahora" (matera con bomba) o "Ya la regué" (sin bomba).
+export async function regarDesdeApp(plantaId) {
+  const usuario = await usuarioActual();
+  if (!usuario) return { error: 'Tu sesión terminó. Vuelve a entrar.' };
+  const r = await regarMatera(usuario.id, String(plantaId));
+  if (!r.error) revalidatePath(`/plantas/${plantaId}`);
+  return r;
+}
+
+// El equipo registra una matera nueva o le cambia la clave. Devuelve { codigo, clave } o { error }.
+export async function registrarMatera(_estado, form) {
+  const usuario = await usuarioActual();
+  if (!esAdmin(usuario)) redirect('/plantas');
+  const r = await registrarDispositivo({ codigo: texto(form, 'codigo'), nota: texto(form, 'nota') });
+  if (!r.error) revalidatePath('/admin/materas');
+  return { ...r, valores: r.error ? { codigo: texto(form, 'codigo'), nota: texto(form, 'nota') } : {} };
+}
+
+export async function nuevaClaveMatera(_estado, form) {
+  const usuario = await usuarioActual();
+  if (!esAdmin(usuario)) redirect('/plantas');
+  return cambiarClave(texto(form, 'codigo'));
 }
 
 // AVISOS: el menú pregunta cuántos hay sin leer al cambiar de página y cada

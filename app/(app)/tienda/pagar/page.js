@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import Checkout from '../../../../components/Checkout';
+import { redirect } from 'next/navigation';
+import { esAdmin } from '../../../../lib/roles';
 import { usuarioActual } from '../../../../lib/sesion';
 import { entrarDemo } from '../../../acciones';
 
@@ -9,6 +11,8 @@ const AQUI = '/tienda/pagar';
 
 export default async function Pagar() {
   const usuario = await usuarioActual();
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(usuario)) redirect('/admin');
 
   return (
     <>
@@ -19,7 +23,7 @@ export default async function Pagar() {
         </div>
 
         {usuario ? (
-          <Checkout nombreUsuario={usuario.demo ? '' : usuario.nombre} />
+          <Checkout nombreUsuario={usuario.demo ? '' : usuario.nombre} correoUsuario={usuario.demo ? '' : usuario.correo} />
         ) : (
           // Para pagar hace falta una cuenta: ahí quedan el pedido y su historial.
           <section className="vacio">

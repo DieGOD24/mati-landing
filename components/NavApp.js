@@ -32,6 +32,12 @@ const ICONOS = {
       <path d="M10 20a2 2 0 0 0 4 0" />
     </>
   ),
+  materas: (
+    <>
+      <path d="M5 9h14l-1.6 11H6.6z" />
+      <path d="M4 9h16M9 5.5a3 3 0 0 1 6 0" />
+    </>
+  ),
   operacion: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -47,7 +53,18 @@ const SECCIONES = [
   { href: '/avisos', nombre: 'Avisos', icono: 'avisos' }
 ];
 
-const OPERACION = { href: '/admin', nombre: 'Operación', icono: 'operacion' };
+// El equipo (rol administrador) solo ve lo que necesita para operar: no compra
+// ni tiene plantas, así que no ve las secciones del cliente.
+const SECCIONES_EQUIPO = [
+  { href: '/admin', nombre: 'Pedidos', icono: 'operacion', tambien: ['/admin/pedidos'] },
+  { href: '/admin/materas', nombre: 'Materas', icono: 'materas' },
+  { href: '/avisos', nombre: 'Avisos', icono: 'avisos' }
+];
+
+const esActiva = (ruta, s) =>
+  ruta === s.href ||
+  (s.href !== '/admin' && ruta.startsWith(s.href + '/')) ||
+  (s.tambien || []).some((r) => ruta === r || ruta.startsWith(r + '/'));
 
 function Icono({ id }) {
   return (
@@ -58,7 +75,7 @@ function Icono({ id }) {
 }
 
 // Menú de la app. variante: "lateral" (computador) o "pestanas" (celular).
-// sinLeer: avisos nuevos. admin: muestra "Operación" (el panel del equipo).
+// sinLeer: avisos nuevos. admin: menú del equipo (pedidos, materas y avisos).
 export default function NavApp({ variante, sinLeer = 0, admin = false }) {
   const ruta = usePathname();
   const [enCarrito, setEnCarrito] = useState(0);
@@ -96,8 +113,8 @@ export default function NavApp({ variante, sinLeer = 0, admin = false }) {
 
   return (
     <nav className={`nav-app nav-${variante}`} aria-label="Secciones de la app">
-      {(admin ? [...SECCIONES, OPERACION] : SECCIONES).map((s) => {
-        const activa = ruta === s.href || ruta.startsWith(s.href + '/');
+      {(admin ? SECCIONES_EQUIPO : SECCIONES).map((s) => {
+        const activa = esActiva(ruta, s);
         return (
           <Link key={s.href} href={s.href} className={activa ? 'activa' : undefined} aria-current={activa ? 'page' : undefined}>
             <span className="nav-icono">

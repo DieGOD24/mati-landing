@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import FormPlanta from '../../../../components/FormPlanta';
-import { DIAS_ATRAS, diaDe, sumarDias } from '../../../../lib/cuidados';
 import { MAX_PLANTAS } from '../../../../lib/plantas';
+import { esAdmin } from '../../../../lib/roles';
 import { usuarioActual } from '../../../../lib/sesion';
 
 export const metadata = { title: 'Agregar planta · Mati' };
@@ -10,6 +10,8 @@ export const metadata = { title: 'Agregar planta · Mati' };
 export default async function NuevaPlanta() {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/plantas/nueva');
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(usuario)) redirect('/admin');
   if ((usuario.materas?.length || 0) >= MAX_PLANTAS) redirect('/plantas');
 
   return (
@@ -22,8 +24,8 @@ export default async function NuevaPlanta() {
         </Link>
         <h1>Agregar planta</h1>
       </div>
-      <p className="auth-sub">Cuéntanos quién vive en la matera para que sepa cómo cuidarla.</p>
-      <FormPlanta hoy={diaDe(new Date())} minimo={sumarDias(diaDe(new Date()), -DIAS_ATRAS)} />
+      <p className="auth-sub">Cuéntanos quién vive en tu matera Mati para que sepa cómo cuidarla.</p>
+      <FormPlanta />
     </main>
   );
 }

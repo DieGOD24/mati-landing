@@ -1,6 +1,9 @@
+import { redirect } from 'next/navigation';
 import Tienda from '../../../components/Tienda';
 import { productos, tienda } from '../../../lib/contenido';
 import { cupos } from '../../../lib/pedidos';
+import { esAdmin } from '../../../lib/roles';
+import { usuarioActual } from '../../../lib/sesion';
 import { formatoCOP } from '../../../lib/tienda';
 
 export const metadata = { title: 'Tienda · Mati' };
@@ -9,6 +12,8 @@ export const metadata = { title: 'Tienda · Mati' };
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaTienda() {
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(await usuarioActual())) redirect('/admin');
   const restantes = await cupos();
 
   return (

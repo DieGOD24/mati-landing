@@ -1,20 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { guardarPlanta } from '../app/acciones';
 import { ESPECIES, MAX_RIEGO_CADA } from '../lib/plantas';
 
 // Formulario para agregar una planta o editarla (si llega `planta`).
-export default function FormPlanta({ planta, hoy, minimo }) {
+export default function FormPlanta({ planta }) {
   const [estado, accion, enviando] = useActionState(guardarPlanta, { errores: {}, valores: planta || {} });
   const e = estado.errores || {};
   const v = estado.valores || {};
   const editando = Boolean(planta);
   const [especie, setEspecie] = useState(v.especie || '');
+  const formulario = useRef(null);
+
+  // Al terminar el envío React limpia el formulario y desmarca la especie;
+  // si volvió con errores, se vuelve a marcar la que había elegido la persona.
+  useEffect(() => {
+    const opcion = formulario.current?.querySelector(`input[name="especie"][value="${especie}"]`);
+    if (opcion) opcion.checked = true;
+    // Solo después de cada envío: al cambiar de opción ya lo hace React.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado]);
 
   return (
-    <form action={accion} className="auth-form form-planta" noValidate>
+    <form ref={formulario} action={accion} className="auth-form form-planta" noValidate>
       {editando && <input type="hidden" name="id" value={planta.id} />}
       {estado.error && (
         <p className="aviso" role="alert">
@@ -91,7 +101,7 @@ export default function FormPlanta({ planta, hoy, minimo }) {
       </label>
 
       <label className="campo">
-        <span>Código de la matera (opcional)</span>
+        <span>Código de la matera (opcional por ahora)</span>
         <input
           name="codigo"
           defaultValue={v.codigo}
@@ -103,21 +113,9 @@ export default function FormPlanta({ planta, hoy, minimo }) {
         {e.codigo ? (
           <small className="error">{e.codigo}</small>
         ) : (
-          <small>Viene impreso debajo de la matera. Si aún no la tienes, déjalo vacío.</small>
+          <small>Viene impreso debajo de la matera. Mientras no lo tengas, verás tu matera con datos simulados.</small>
         )}
       </label>
-
-      {!editando && hoy && (
-        <label className="campo">
-          <span>¿Cuándo la regaste por última vez? (opcional)</span>
-          <input type="date" name="ultimoRiego" defaultValue={v.ultimoRiego} min={minimo} max={hoy} aria-invalid={!!e.ultimoRiego} />
-          {e.ultimoRiego ? (
-            <small className="error">{e.ultimoRiego}</small>
-          ) : (
-            <small>Con esto calculamos cuándo le toca el próximo riego.</small>
-          )}
-        </label>
-      )}
 
       <button className="btn btn-main btn-block" disabled={enviando}>
         {enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Agregar planta'}

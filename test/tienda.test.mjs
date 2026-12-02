@@ -12,6 +12,9 @@ import {
   normalizarCarrito,
   procesarPagoSimulado,
   rutaInterna,
+  digitoVerificacionNit,
+  limpiarComprador,
+  validarComprador,
   validarEnvio,
   validarPago,
   vencimientoValido
@@ -151,3 +154,35 @@ describe('redirección después de iniciar sesión', () => {
     assert.equal(rutaInterna(undefined), null);
   });
 });
+
+describe('datos del comprador', () => {
+  const ok = { tipoDocumento: 'CC', documento: '1.088.123.456', correo: 'ana@correo.com' };
+
+  test('acepta una cédula con puntos y un correo válido', () => {
+    assert.deepEqual(validarComprador(ok), {});
+    assert.deepEqual(limpiarComprador({ ...ok, correo: ' Ana@Correo.com ' }), {
+      tipoDocumento: 'CC',
+      documento: '1088123456',
+      correo: 'ana@correo.com'
+    });
+  });
+
+  test('rechaza tipo, documento o correo inválidos', () => {
+    assert.ok(validarComprador({ ...ok, tipoDocumento: 'XX' }).tipoDocumento);
+    assert.ok(validarComprador({ ...ok, documento: '123' }).documento);
+    assert.ok(validarComprador({ ...ok, documento: '12345abc' }).documento, 'la cédula es solo números');
+    assert.ok(validarComprador({ ...ok, correo: 'ana@correo' }).correo);
+    assert.deepEqual(validarComprador({ tipoDocumento: 'PA', documento: 'ab123456', correo: 'a@b.co' }), {});
+  });
+
+  test('NIT: calcula y revisa el dígito de verificación de la DIAN', () => {
+    assert.equal(digitoVerificacionNit('890900608'), 9); // Almacenes Éxito
+    assert.equal(digitoVerificacionNit('860034313'), 7); // Davivienda
+    const nit = { tipoDocumento: 'NIT', correo: 'compras@empresa.co' };
+    assert.deepEqual(validarComprador({ ...nit, documento: '890.900.608-9' }), {});
+    assert.ok(validarComprador({ ...nit, documento: '890900608-1' }).documento, 'dígito equivocado');
+    assert.ok(validarComprador({ ...nit, documento: '89090060' }).documento, 'faltan números');
+    assert.equal(limpiarComprador({ ...nit, documento: '890900608' }).documento, '890900608-9', 'se completa el dígito');
+  });
+});
+

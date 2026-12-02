@@ -71,7 +71,8 @@ const fechaHora = (iso) =>
   });
 
 // inicial: el estado guardado en el servidor (o null si la planta es nueva).
-export default function MateraDemo({ matera, inicial = null, actividadInicial = [], guardadoInicial = null }) {
+// virtual: la usa una cuenta real mientras su matera no envía datos (no la cuenta demo).
+export default function MateraDemo({ matera, inicial = null, actividadInicial = [], guardadoInicial = null, virtual = false }) {
   const [sim, setSim] = useState(null);
   const [velocidad, setVelocidad] = useState(1);
   const [ahora, setAhora] = useState(0);
@@ -312,7 +313,7 @@ export default function MateraDemo({ matera, inicial = null, actividadInicial = 
         )}
       </div>
       <div className="sim-bar">
-        <span className="tag-demo">Demo · sensores simulados</span>
+        <span className="tag-demo">{virtual ? 'Datos simulados' : 'Demo · sensores simulados'}</span>
         <span className="reloj" aria-live="off">
           {cuando(e.minuto)}
         </span>
@@ -522,7 +523,7 @@ export default function MateraDemo({ matera, inicial = null, actividadInicial = 
             </div>
           </div>
           <small className="matera-id">
-            Matera {matera.codigo} · WiFi simulado · versión 0.1.0
+            {matera.codigo ? `Matera ${matera.codigo}` : 'Matera sin código'} · datos simulados · versión 0.1.0
           </small>
         </section>
 
@@ -569,7 +570,7 @@ export default function MateraDemo({ matera, inicial = null, actividadInicial = 
             <p>Provoca cada situación y mira cómo responden la cara, las alertas y el riego.</p>
           </div>
           <button className="enlace" onClick={reiniciar}>
-            Reiniciar demo
+            {virtual ? 'Reiniciar simulación' : 'Reiniciar demo'}
           </button>
         </div>
         <div className="escenarios">
@@ -587,19 +588,23 @@ export default function MateraDemo({ matera, inicial = null, actividadInicial = 
           <button onClick={() => cambiar((s) => avanzar(s, 18, Date.now()), { tipo: 'adelantar' })}>Adelantar 3 horas</button>
         </div>
 
-        <h3>Requerimientos comprobados en esta sesión</h3>
-        <ul className="requerimientos">
-          {REQUERIMIENTOS.map((r) => {
-            const ok = sim.probados.includes(r.id);
-            return (
-              <li key={r.id} className={ok ? 'ok' : undefined}>
-                <span aria-hidden="true">{ok ? '✓' : ''}</span>
-                {r.texto}
-                <span className="sr-only">{ok ? ' (comprobado)' : ' (pendiente)'}</span>
-              </li>
-            );
-          })}
-        </ul>
+        {!virtual && (
+          <>
+            <h3>Requerimientos comprobados en esta sesión</h3>
+            <ul className="requerimientos">
+              {REQUERIMIENTOS.map((r) => {
+                const ok = sim.probados.includes(r.id);
+                return (
+                  <li key={r.id} className={ok ? 'ok' : undefined}>
+                    <span aria-hidden="true">{ok ? '✓' : ''}</span>
+                    {r.texto}
+                    <span className="sr-only">{ok ? ' (comprobado)' : ' (pendiente)'}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </section>
     </div>
   );

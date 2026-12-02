@@ -6,7 +6,8 @@ import { esAdmin } from '../../lib/roles';
 import { usuarioActual } from '../../lib/sesion';
 import { salir } from '../acciones';
 
-// Diseño de la app web (Mis plantas, Tienda, Mis pedidos, Avisos y, para el equipo, Operación).
+// Diseño de la app web. Clientes: Mis plantas, Tienda, Mis pedidos y Avisos.
+// Equipo (administradores): Pedidos, Materas y Avisos.
 // Con sesión: menú lateral en computador y pestañas abajo en celular.
 // Sin sesión (alguien mirando la tienda): el header de la landing.
 export default async function LayoutApp({ children }) {
@@ -23,6 +24,7 @@ export default async function LayoutApp({ children }) {
 
   const sinLeer = await avisosSinLeer(usuario.id);
   const admin = esAdmin(usuario);
+  const inicio = admin ? '/admin' : '/plantas';
 
   const iniciales = usuario.nombre
     .split(' ')
@@ -34,10 +36,10 @@ export default async function LayoutApp({ children }) {
   return (
     <div className="shell">
       <aside className="shell-lateral">
-        <Link href="/plantas" className="site-logo" aria-label="Mati - Mis plantas">
+        <Link href={inicio} className="site-logo" aria-label={admin ? 'Mati - Operación' : 'Mati - Mis plantas'}>
           <span className="logo-emoji">🌱</span>
           <span className="logo-text">Mati</span>
-          <span className="logo-badge">APP</span>
+          <span className="logo-badge">{admin ? 'EQUIPO' : 'APP'}</span>
         </Link>
 
         <NavApp variante="lateral" sinLeer={sinLeer} admin={admin} />
@@ -60,7 +62,7 @@ export default async function LayoutApp({ children }) {
       </aside>
 
       <header className="shell-barra">
-        <Link href="/plantas" className="site-logo" aria-label="Mati - Mis plantas">
+        <Link href={inicio} className="site-logo" aria-label={admin ? 'Mati - Operación' : 'Mati - Mis plantas'}>
           <span className="logo-emoji">🌱</span>
           <span className="logo-text">Mati</span>
         </Link>

@@ -6,8 +6,9 @@ import LineaTiempo from '../../../../components/LineaTiempo';
 import { tienda } from '../../../../lib/contenido';
 import { ACCIONES, accionesPara, datosDeEnvio } from '../../../../lib/flujoPedido';
 import { pedidoDe } from '../../../../lib/pedidos';
+import { esAdmin } from '../../../../lib/roles';
 import { usuarioActual } from '../../../../lib/sesion';
-import { ESTADOS, describirPago, fechaLarga, formatoCOP } from '../../../../lib/tienda';
+import { ESTADOS, TIPOS_DOCUMENTO, describirPago, fechaLarga, formatoCOP } from '../../../../lib/tienda';
 import { moverMiPedido } from '../../../acciones';
 
 export const metadata = { title: 'Pedido · Mati' };
@@ -16,6 +17,8 @@ export default async function DetallePedido({ params }) {
   const { id } = await params;
   const usuario = await usuarioActual();
   if (!usuario) redirect(`/ingresar?siguiente=/pedidos/${encodeURIComponent(id)}`);
+  // El equipo ve los pedidos en su panel.
+  if (esAdmin(usuario)) redirect(`/admin/pedidos/${encodeURIComponent(id)}`);
   const pedido = await pedidoDe(usuario.id, id);
   if (!pedido) notFound();
 
@@ -95,6 +98,20 @@ export default async function DetallePedido({ params }) {
           </section>
 
           <section className="detalle-caja">
+            {pedido.comprador && (
+              <>
+                <h2>Comprador</h2>
+                <dl className="datos">
+                  <dt>Documento</dt>
+                  <dd>
+                    {TIPOS_DOCUMENTO[pedido.comprador.tipoDocumento]?.replace(' (empresa)', '')} {pedido.comprador.documento}
+                  </dd>
+                  <dt>Correo</dt>
+                  <dd>{pedido.comprador.correo}</dd>
+                </dl>
+              </>
+            )}
+
             <h2>Pago</h2>
             <dl className="datos">
               <dt>Método</dt>
@@ -138,6 +155,9 @@ export default async function DetallePedido({ params }) {
         <HistorialPedido pedido={pedido} />
 
         <div className="detalle-acciones">
+          <Link href={`/comprobante/${pedido.id}`} className={pedido.estado === 'rechazado' ? 'btn btn-ghost' : 'btn btn-main'}>
+            Ver comprobante
+          </Link>
           {pedido.estado === 'rechazado' && (
             <Link href="/tienda/pagar" className="btn btn-main">
               Intentar de nuevo

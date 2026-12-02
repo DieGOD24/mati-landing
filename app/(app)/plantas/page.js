@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 import BarraDemo from '../../../components/BarraDemo';
 import Cara from '../../../components/Cara';
 import { MAX_PLANTAS, esProtegida, nombreEspecie } from '../../../lib/plantas';
-import { estadoCuidados } from '../../../lib/cuidados';
+import { carasReales } from '../../../lib/dispositivos';
 import { claveEstado, leerEstados } from '../../../lib/estados';
+import { esAdmin } from '../../../lib/roles';
 import { tokenActual, usuarioActual } from '../../../lib/sesion';
 
 export const metadata = { title: 'Mis plantas · Mati' };
@@ -14,16 +15,17 @@ const NOMBRES_CARA = { feliz: 'Feliz', sedienta: 'Sedienta', ahogada: 'Ahogada',
 export default async function MisPlantas() {
   const usuario = await usuarioActual();
   if (!usuario) redirect('/ingresar?siguiente=/plantas');
+  // El equipo no tiene plantas ni compra: su lugar es el panel de operación.
+  if (esAdmin(usuario)) redirect('/admin');
 
   const plantas = usuario.materas || [];
   const lleno = plantas.length >= MAX_PLANTAS;
-  // La cara de cada planta: en cuentas reales sale de los cuidados anotados;
-  // en cuentas demo, del estado guardado de la matera simulada.
+  // La cara de cada planta sale de su matera: de la última lectura real si la
+  // matera ya se conectó; si no, de sus datos simulados.
   const token = await tokenActual();
-  const estados = usuario.demo ? await leerEstados(plantas.map((p) => claveEstado(usuario, token, p.id))) : {};
-  const caraDe = (p) =>
-    usuario.demo ? estados[claveEstado(usuario, token, p.id)]?.sim?.cara || 'feliz' : estadoCuidados(p).cara;
-  const resumenDe = (p) => (usuario.demo ? null : estadoCuidados(p).mensaje);
+  const reales = usuario.demo ? {} : await carasReales(usuario.id);
+  const estados = await leerEstados(plantas.filter((p) => !reales[p.id]).map((p) => claveEstado(usuario, token, p.id)));
+  const caraDe = (p) => reales[p.id] || estados[claveEstado(usuario, token, p.id)]?.sim?.cara || 'feliz';
 
   return (
     <main className="pagina-app">
@@ -35,18 +37,10 @@ export default async function MisPlantas() {
           <h1>Mis plantas</h1>
           <p>
             {plantas.length
-              ? `${plantas.length} ${plantas.length === 1 ? 'planta conectada' : 'plantas conectadas'}. Toca una para ver cómo está.`
-              : 'Agrega tu primera planta y empieza a llevar el control de sus cuidados.'}
+              ? `${plantas.length} ${plantas.length === 1 ? 'planta' : 'plantas'}. Toca una para ver cómo está.`
+              : 'Agrega la planta que vive en tu matera Mati.'}
           </p>
         </div>
-        {!lleno && (
-          <Link href="/plantas/nueva" className="btn btn-main">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Agregar planta
-          </Link>
-        )}
       </header>
 
       {plantas.length === 0 ? (
@@ -64,7 +58,7 @@ export default async function MisPlantas() {
             </svg>
           </div>
           <h2>Todavía no tienes plantas</h2>
-          <p>No necesitas la matera para empezar: anota sus cuidados y te avisamos cuándo regarla.</p>
+          <p>Agrégala aunque tu matera aún no esté conectada: mientras tanto verás cómo funciona con datos simulados.</p>
           <Link href="/plantas/nueva" className="btn btn-main btn-block">
             Agregar mi primera planta
           </Link>
@@ -95,16 +89,19 @@ export default async function MisPlantas() {
                         <code>{p.codigo}</code>
                       </>
                     ) : (
-                      ' · Sin matera'
+                      ' · Datos simulados'
                     )}
                   </span>
-                  {resumenDe(p) && <span className="planta-resumen">{resumenDe(p)}</span>}
                   {esProtegida(p) && <span className="planta-etiqueta">Planta de la demo</span>}
                 </div>
               </Link>
             </li>
           ))}
-          {!lleno && (
+          {lleno ? (
+            <li className="planta-lleno">
+              <p>Llegaste al máximo de {MAX_PLANTAS} plantas por cuenta. Para agregar otra, elimina una que ya no tengas.</p>
+            </li>
+          ) : (
             <li>
               <Link href="/plantas/nueva" className="planta-tarjeta planta-nueva">
                 <span className="planta-mas" aria-hidden="true">
