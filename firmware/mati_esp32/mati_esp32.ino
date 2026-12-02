@@ -26,7 +26,7 @@
 #define WIFI_CLAVE   "contraseña-del-wifi"
 #define MATI_CODIGO  "MT-0001"            // lo da la app al registrar la matera
 #define MATI_CLAVE   "pega-aqui-la-clave"  // lo da la app al registrar la matera
-#define MATI_URL     "https://mati.cerebria.co/matera/lecturas"
+#define MATI_URL     "https://mati.cerebria.co/matera/lecturas"  // en local: "http://IP-DEL-PC:3000/matera/lecturas"
 #define FIRMWARE     "0.1.0"
 
 #define PIN_HUMEDAD  34   // sensor capacitivo de humedad de suelo (salida analógica)
@@ -115,17 +115,24 @@ void enviarLectura() {
   serializeJson(lectura, cuerpo);
   Serial.println("Enviando: " + cuerpo);
 
-  WiFiClientSecure cliente;
-  cliente.setInsecure();  // prototipo: no valida el certificado del servidor
+  // https para el sitio real; http para probar contra el computador en la misma red.
+  WiFiClientSecure seguro;
+  WiFiClient simple;
+  seguro.setInsecure();  // prototipo: no valida el certificado del servidor
+  bool esHttps = String(MATI_URL).startsWith("https");
   HTTPClient http;
-  http.begin(cliente, MATI_URL);
+  http.setTimeout(10000);
+  if (esHttps) http.begin(seguro, MATI_URL);
+  else http.begin(simple, MATI_URL);
   http.addHeader("Content-Type", "application/json");
   int estado = http.POST(cuerpo);
   String respuesta = http.getString();
   http.end();
   Serial.printf("Respuesta %d: %s\n", estado, respuesta.c_str());
 
-  if (estado != 200) return;  // 401: revisa código y clave · 429: envías muy seguido
+  // -1: no llegó al servidor (URL, WiFi o firewall) · 400: datos mal formados
+  // 401: código o clave incorrectos · 429: envías muy seguido
+  if (estado != 200) return;
   JsonDocument r;
   if (deserializeJson(r, respuesta)) return;
   if (r["cada"].is<int>()) cadaMs = max(10, r["cada"].as<int>()) * 1000UL;
