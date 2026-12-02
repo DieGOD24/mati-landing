@@ -101,9 +101,10 @@ y el dominio deseado. La versión HTML estática anterior está desplegada en ht
 Los botones del llamado a la acción llevan a `/registro` e `/ingresar`, que crean la cuenta e inician
 sesión. Al entrar se llega a `/plantas` (pantalla 4 de los mockups).
 
-Las cuentas se guardan en `data/usuarios.json`, con las contraseñas cifradas con scrypt. Es un
-almacenamiento de prototipo, sin base de datos. En Coolify hay que agregar un **volumen persistente**
-montado en `/app/data`. Sin él, las cuentas se borran en cada despliegue.
+Todos los datos de la app (cuentas, plantas, cuidados, pedidos, pagos y avisos) se guardan en una
+**base de datos SQLite**, en `data/mati.db`. Las contraseñas van cifradas con scrypt. En Coolify hay que
+tener un **volumen persistente** montado en `/app/data`; sin él, la base se borra en cada despliegue.
+Ver [Base de datos](#base-de-datos).
 
 ## Notas
 
@@ -124,7 +125,8 @@ y en `/pedidos` se ve el historial. Precios, cupos de preventa y costo de envío
 | Repuesto sonda de pH | $35.000 | — |
 
 - Para pagar hace falta una cuenta (sirve la demo). El servidor recalcula el total y revisa el cupo.
-- Los pedidos se guardan en `data/usuarios.json`, junto a las cuentas.
+- Cada compra es una transacción de la base de datos: el pedido, sus líneas, el pago, el cupo y los
+  avisos se guardan juntos, o no se guarda nada.
 
 ### Flujo del pedido y panel de operación
 
@@ -182,3 +184,32 @@ de sesión con las cuentas demo.
   sesión, para que dos personas que prueban la misma cuenta a la vez no se cambien la planta.
 - El servidor valida el estado que manda el navegador (forma, rangos y tamaño) y pone los datos de la planta
   desde su propia base (`lib/estadoPlanta.js`).
+
+## Base de datos
+
+La app usa **SQLite** con el módulo `node:sqlite` que trae Node (la imagen de Docker usa Node 24), sin librerías extra ni un servidor
+aparte. El archivo es `DATA_DIR/mati.db` (`/app/data/mati.db` en Coolify). El esquema completo, con sus
+tablas, llaves foráneas y reglas, está en `lib/esquema.js`; la conexión y las transacciones, en `lib/db.js`.
+
+| Tabla | Qué guarda | Se relaciona con |
+|---|---|---|
+| `usuarios` | Cuentas (correo único, contraseña cifrada) | — |
+| `sesiones` | Sesiones abiertas (30 días) | usuarios |
+| `plantas` | Plantas de cada cuenta | usuarios |
+| `cuidados` | Riegos, abonos y demás cuidados anotados | plantas |
+| `estados_matera` | Estado de la matera simulada de las cuentas demo | plantas, sesiones |
+| `pedidos` | Compras: totales, estado y datos de envío | usuarios |
+| `lineas_pedido` | Productos de cada pedido | pedidos |
+| `pagos` | Pago de cada pedido (referencia, método, resultado) | pedidos (1 a 1) |
+| `reembolsos` | Reembolso de los pedidos cancelados | pedidos |
+| `eventos_pedido` | Historial del flujo: cada cambio de estado, cuándo y quién | pedidos |
+| `avisos` | Avisos dentro de la app | usuarios |
+
+- **Transacciones:** cada operación que escribe usa `BEGIN IMMEDIATE … COMMIT`; si algo falla en medio,
+  `ROLLBACK` deja todo como estaba (probado en `test/db.test.mjs`).
+- **Integridad:** llaves foráneas activas (`PRAGMA foreign_keys = ON`), correos únicos y reglas `CHECK`
+  para estados, métodos de pago y montos. Al borrar una planta se borran en cascada sus cuidados.
+- **Datos anteriores:** la primera vez que arranca, si existe `data/usuarios.json` (el almacenamiento
+  anterior), copia sus datos a la base y deja el JSON intacto como respaldo
+  (probado en `test/importacion.test.mjs`).
+- **Respaldo:** basta con copiar `mati.db` (con la app detenida, o con `sqlite3 mati.db ".backup copia.db"`).
