@@ -156,6 +156,10 @@ En Coolify se agrega en *Environment Variables*; en local, en un archivo `.env.l
 ADMIN_CORREOS=equipo@ejemplo.com,otra@ejemplo.com
 ```
 
+Si el servidor **no tiene** `ADMIN_CORREOS`, la cuenta administradora es **`admin@mail.com`**
+(`ADMIN_POR_DEFECTO` en `lib/roles.js`). El registro no verifica correos, así que esa cuenta debe
+estar registrada por el equipo en el sitio. Si se define la variable, manda ella.
+
 **La pasarela de pagos es simulada: no se cobra dinero.** Solo se guardan los últimos 4 dígitos de la tarjeta.
 
 | Para probar | Datos |

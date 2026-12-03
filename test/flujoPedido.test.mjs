@@ -96,6 +96,15 @@ describe('rol de administrador', () => {
     assert.equal(esAdmin({ correo: 'cliente@correo.com' }, lista), false);
   });
 
+  test('sin ADMIN_CORREOS en el servidor, la administradora es admin@mail.com', () => {
+    assert.deepEqual(correosAdmin(''), ['admin@mail.com']);
+    assert.deepEqual(correosAdmin(undefined), ['admin@mail.com']);
+    assert.equal(esAdmin({ correo: 'Admin@Mail.com' }, correosAdmin('')), true);
+    assert.equal(esAdmin({ correo: 'equipo@prueba.com' }, correosAdmin('')), false);
+    // Si la variable existe, manda ella: admin@mail.com ya no es administradora.
+    assert.equal(esAdmin({ correo: 'admin@mail.com' }, correosAdmin('equipo@mati.co')), false);
+  });
+
   test('las cuentas demo y la sesión vacía nunca son administradoras', () => {
     assert.equal(esAdmin({ correo: 'equipo@mati.co', demo: true }, ['equipo@mati.co']), false);
     assert.equal(esAdmin(null, ['equipo@mati.co']), false);

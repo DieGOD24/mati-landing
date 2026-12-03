@@ -57,6 +57,8 @@ ADMIN_CORREOS=correo-de-la-cuenta-del-equipo@ejemplo.com
 - Esa cuenta se crea normalmente en `/registro`, antes o después del deploy.
 - Las cuentas que aparecen ahí ven el menú del equipo (**Pedidos, Materas y Avisos**) en lugar del de cliente.
 - Las cuentas demo nunca son admin, aunque estén en la lista.
+- Mientras esta variable no exista, la app usa como admin la cuenta **`admin@mail.com`** (ya registrada por
+  el equipo). Cuando la agregues, manda la variable: si quieres conservar esa cuenta, inclúyela en la lista.
 
 No hace falta ninguna otra variable: la carpeta de datos ya viene configurada en el Dockerfile
 (`DATA_DIR=/app/data`).
